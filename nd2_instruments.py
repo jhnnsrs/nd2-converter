@@ -1,4 +1,4 @@
-"""Nikon instrument models: what kind of microscope recorded a file, and its light path.
+"""Nikon instrument models: what kind of microscope recorded a file, and how it is built.
 
 NIS-Elements tags every channel with modality flags (``camera``, ``fluorescence``,
 ``laserScanConfocal``, ``spinningDiskConfocal``, ``gaasp``, ``TIRF``, …), and those decide
@@ -24,32 +24,30 @@ Recorded and modelled are kept apart, as in the LIF converter. An element the fi
 that only the instrument's design implies (the scanner, the confocal unit, the light
 source of a widefield channel) is labelled "(implied)" and never carries a number.
 
-mikro has no instrument entity, so the identification rides on the ``microscope``
-device as settings: ``instrument-model``, ``family``, ``modalities``, the stand as
-``model``.
+Each channel's graph goes inline as the anchor's instrument, which the server stores by
+content; what this acquisition set (exposure, pinhole, detector offset) goes into the
+state. The identification rides on the ``microscope`` device: ``instrument-model``,
+``family``, ``modalities``, the stand as ``model``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from mikro.api.schema import (
     BeamSplitterElementInput,
-    BeamStateInput,
     CCDElementInput,
     ChannelKind,
+    ChannelSpectrumInput,
     DetectorElementInput,
     FilterElementInput,
     FilterKind,
     LampElementInput,
     LaserElementInput,
-    LightEdgeInput,
-    LightpathGraphInput,
     LightPortInput,
     MirrorElementInput,
     ObjectiveElementInput,
-    OpticalElementInput,
     OptikitStateInput,
     PinholeElementInput,
     PortRole,
@@ -59,65 +57,12 @@ from mikro.api.schema import (
 from mikro.inputs.lightpath import in_out as _in_out
 from mikro.inputs.lightpath import port as _port
 
-from converter_metadata import device, devices, setting
+from converter_metadata import InstrumentPath, device, devices, merge_states, setting
 from nd2_metadata import NikonChannel, NikonScope, nm, um
 
-Hop = tuple[str, str, str, str, BeamStateInput | None, str]
-
-
 # ---------------------------------------------------------------------------
-# Building a light path
+# Building an instrument
 # ---------------------------------------------------------------------------
-
-
-@dataclass
-class _Path:
-    """Elements and the hops between them, built together so that no edge can name a
-    port its element does not declare (nothing checks that before the server does)."""
-
-    model: str
-    elements: list[OpticalElementInput] = field(default_factory=list)
-    hops: list[Hop] = field(default_factory=list)
-
-    def add(self, element: OpticalElementInput) -> OpticalElementInput:
-        self.elements.append(element)
-        return element
-
-    def hop(
-        self,
-        source: tuple[str, str] | None,
-        target: tuple[str, str],
-        beam: BeamStateInput | None,
-        medium: str = "AIR",
-    ) -> None:
-        if source is not None:
-            self.hops.append((*source, *target, beam, medium))
-
-    def implied(self, label: str) -> str:
-        return f"{label} (implied)"
-
-    @property
-    def implied_note(self) -> str:
-        return f"implied by {self.model}"
-
-    def graph(self) -> LightpathGraphInput | None:
-        if len(self.elements) < 2 or not self.hops:
-            return None
-        return LightpathGraphInput(
-            elements=self.elements,
-            edges=[
-                LightEdgeInput(
-                    id=f"{src}:{src_port}->{dst}:{dst_port}",
-                    source_element_id=src,
-                    source_port_id=src_port,
-                    target_element_id=dst,
-                    target_port_id=dst_port,
-                    beam=beam,
-                    medium=medium,
-                )
-                for src, src_port, dst, dst_port, beam, medium in self.hops
-            ],
-        )
 
 
 def _four_ports(band: SpectrumInput | None = None) -> list[LightPortInput]:
@@ -151,6 +96,16 @@ def _excitation_nm(channel: NikonChannel) -> float | None:
     return None
 
 
+def _spectrum(channel: NikonChannel) -> ChannelSpectrumInput | None:
+    """What a fluorescence channel excited and detected."""
+    excitation, emission = _excitation_nm(channel), _emission_nm(channel)
+    if excitation is None and emission is None:
+        return None
+    return ChannelSpectrumInput(
+        excitation=nm(excitation), emission=nm(emission), detection=_band(channel)
+    )
+
+
 def _objective(scope: NikonScope) -> ObjectiveElementInput | None:
     if not (scope.objective_name or scope.numerical_aperture or scope.magnification):
         return None
@@ -177,7 +132,7 @@ def _medium(scope: NikonScope) -> str:
     return immersion.value if immersion is not None else "AIR"
 
 
-def _lines(path: _Path, channel: NikonChannel) -> tuple[str, str] | None:
+def _lines(path: InstrumentPath, channel: NikonChannel) -> tuple[str, str] | None:
     """Every laser line the filter path lists, combined into one beam; the tail of it."""
     lines = channel.excitation_lines or (
         (channel.excitation_nm,) if channel.excitation_nm is not None else ()
@@ -190,7 +145,8 @@ def _lines(path: _Path, channel: NikonChannel) -> tuple[str, str] | None:
                 nominal_wavelength=nm(wavelength),
                 channel=ChannelKind.FREE_SPACE,
                 ports=[_port("out", "output", PortRole.OUTPUT)],
-            )
+            ),
+            on=True,
         )
     if not lines:
         return None
@@ -204,11 +160,11 @@ def _lines(path: _Path, channel: NikonChannel) -> tuple[str, str] | None:
         )
     )
     for i in range(len(lines)):
-        path.hop((f"line-{i}", "out"), ("combiner", f"in-{i}"), None)
+        path.hop((f"line-{i}", "out"), ("combiner", f"in-{i}"))
     return ("combiner", "out")
 
 
-def _camera(path: _Path, scope: NikonScope, channel: NikonChannel, resolution) -> str:
+def _camera(path: InstrumentPath, scope: NikonScope, channel: NikonChannel, resolution) -> str:
     camera = channel.camera or scope.camera
     path.add(
         CCDElementInput(
@@ -217,17 +173,18 @@ def _camera(path: _Path, scope: NikonScope, channel: NikonChannel, resolution) -
             model=camera.family if camera else None,
             resolution=list(resolution) if resolution else None,
             ports=[_port("in", "sensor", PortRole.INPUT, _band(channel))],
-        )
+        ),
+        setting("binning", string=camera.binning if camera else None),
+        exposure=f"{camera.exposure_ms:g} ms" if camera and camera.exposure_ms else None,
     )
     return "camera"
 
 
-def _sample(path: _Path, channel: NikonChannel, sample_label: str) -> None:
+def _sample(path: InstrumentPath, channel: NikonChannel) -> None:
     path.add(
         SampleElementInput(
             id="sample",
-            label=sample_label,
-            description=f"imaged as {channel.name}" if channel.name else None,
+            label="Sample",
             ports=[
                 _port("illum-in", "illuminated field", PortRole.INPUT),
                 _port(
@@ -397,28 +354,29 @@ class NikonInstrument:
     def has_pinhole(self) -> bool:
         return False
 
-    # -- the light path ---------------------------------------------------------
+    # -- the instrument -------------------------------------------------------
 
-    def channel_lightpath(
+    def channel_instrument(
         self,
         channel: NikonChannel,
         scope: NikonScope,
-        sample_label: str,
         resolution: Sequence[int] | None = None,
-    ) -> LightpathGraphInput | None:
-        path = _Path(self.key)
+    ) -> OptikitStateInput | None:
+        """The instrument the channel went through, and how this acquisition set it."""
+        path = InstrumentPath(self.key)
         if channel.transmitted:
-            return self.transmitted_path(path, channel, scope, sample_label, resolution)
-        return self.fluorescence_path(path, channel, scope, sample_label, resolution)
+            self.transmitted_path(path, channel, scope, resolution)
+            return path.state()
+        self.fluorescence_path(path, channel, scope, resolution)
+        return path.state(channel=_spectrum(channel))
 
     def transmitted_path(
         self,
-        path: _Path,
+        path: InstrumentPath,
         channel: NikonChannel,
         scope: NikonScope,
-        sample_label: str,
         resolution: Sequence[int] | None,
-    ) -> LightpathGraphInput | None:
+    ) -> None:
         """Lamp → sample → objective → camera: light through the sample, not from it."""
         path.add(
             LampElementInput(
@@ -428,32 +386,30 @@ class NikonInstrument:
                 ports=[_port("out", "output", PortRole.OUTPUT)],
             )
         )
-        _sample(path, channel, sample_label)
-        path.hop(("source", "out"), ("sample", "illum-in"), None)
+        _sample(path, channel)
+        path.hop(("source", "out"), ("sample", "illum-in"))
         tail = ("sample", "out")
         objective = _objective(scope)
         if objective is not None:
             path.add(objective)
-            path.hop(tail, ("objective", "det-in"), None, _medium(scope))
+            path.hop(tail, ("objective", "det-in"), medium=_medium(scope))
             tail = ("objective", "det-out")
         target = self.transmitted_target(path, channel, scope, resolution)
-        path.hop(tail, (target, "in"), None)
-        return path.graph()
+        path.hop(tail, (target, "in"))
 
     def transmitted_target(self, path, channel, scope, resolution) -> str:
         return _camera(path, scope, channel, resolution)
 
     def fluorescence_path(
         self,
-        path: _Path,
+        path: InstrumentPath,
         channel: NikonChannel,
         scope: NikonScope,
-        sample_label: str,
         resolution: Sequence[int] | None,
-    ) -> LightpathGraphInput | None:
+    ) -> None:
         """Source → [filter] → objective → sample → objective → [filter] → camera."""
-        excitation = BeamStateInput(wavelength=nm(_excitation_nm(channel)))
-        emission = BeamStateInput(wavelength=nm(_emission_nm(channel)))
+        excitation = {"wavelength": nm(_excitation_nm(channel))}
+        emission = {"wavelength": nm(_emission_nm(channel))}
         medium = _medium(scope)
 
         tail = _lines(path, channel) if self.lasers else None
@@ -475,7 +431,7 @@ class NikonInstrument:
             path.add(objective)
             path.hop(tail, ("objective", "illum-in"), excitation)
             tail = ("objective", "illum-out")
-        _sample(path, channel, sample_label)
+        _sample(path, channel)
         path.hop(tail, ("sample", "illum-in"), excitation, medium)
         tail = ("sample", "out")
         if objective is not None:
@@ -487,10 +443,9 @@ class NikonInstrument:
         tail = self.emission_optics(path, channel, tail, emission)
         target = self.detector(path, channel, scope, resolution)
         path.hop(tail, (target, "in"), emission)
-        return path.graph()
 
     def excitation_optics(
-        self, path: _Path, channel: NikonChannel, tail, beam
+        self, path: InstrumentPath, channel: NikonChannel, tail, beam
     ) -> tuple[tuple[str, str], list[str]]:
         """What sits between the source and the objective, crossed again on the way back.
 
@@ -510,7 +465,7 @@ class NikonInstrument:
             return ("filter", "ex-out"), ["filter"]
         return tail, []
 
-    def emission_optics(self, path: _Path, channel: NikonChannel, tail, beam):
+    def emission_optics(self, path: InstrumentPath, channel: NikonChannel, tail, beam):
         return tail
 
     def detector(self, path, channel, scope, resolution) -> str:
@@ -606,12 +561,10 @@ class SpinningDisk(NikonInstrument):
         path.add(
             PinholeElementInput(
                 id="disk",
-                label=f"{label} ({channel.pinhole_um:g} um pinholes)"
-                if channel.pinhole_um
-                else path.implied(label),
-                diameter=um(channel.pinhole_um),
+                label=label if channel.pinhole_um else path.implied(label),
                 ports=_four_ports(),
-            )
+            ),
+            diameter=um(channel.pinhole_um),
         )
         path.hop(tail, ("disk", "ex-in"), beam)
         tail, after = super().excitation_optics(path, channel, ("disk", "ex-out"), beam)
@@ -681,12 +634,8 @@ class PointScanning(NikonInstrument):
     def emission_optics(self, path, channel, tail, beam):
         if self.descanned(channel) and channel.pinhole_um is not None:
             path.add(
-                PinholeElementInput(
-                    id="pinhole",
-                    label="Confocal pinhole",
-                    diameter=um(channel.pinhole_um),
-                    ports=_in_out(),
-                )
+                PinholeElementInput(id="pinhole", label="Confocal pinhole", ports=_in_out()),
+                diameter=um(channel.pinhole_um),
             )
             path.hop(tail, ("pinhole", "in"), beam)
             tail = ("pinhole", "out")
@@ -722,7 +671,9 @@ class PointScanning(NikonInstrument):
                 manufacturer="Nikon",
                 model=self.detector_model(channel),
                 ports=[_port("in", "sensor", PortRole.INPUT, _band(channel))],
-            )
+            ),
+            setting("high-voltage", number=detector.high_voltage if detector else None),
+            offset=detector.offset if detector else None,
         )
         return "detector"
 
@@ -737,23 +688,22 @@ class PointScanning(NikonInstrument):
         )
         return "detector"
 
-    def transmitted_path(self, path, channel, scope, sample_label, resolution):
+    def transmitted_path(self, path, channel, scope, resolution):
         """A point scanner's transmitted channel: the scanned beam through the sample
         onto the transmitted detector — the lines, not a lamp, light it."""
         tail = _lines(path, channel)
         if tail is None:
-            return super().transmitted_path(path, channel, scope, sample_label, resolution)
+            return super().transmitted_path(path, channel, scope, resolution)
         tail, _ = self.excitation_optics(path, channel, tail, None)
         objective = _objective(scope)
         if objective is not None:
             path.add(objective)
-            path.hop(tail, ("objective", "illum-in"), None)
+            path.hop(tail, ("objective", "illum-in"))
             tail = ("objective", "illum-out")
-        _sample(path, channel, sample_label)
-        path.hop(tail, ("sample", "illum-in"), None, _medium(scope))
+        _sample(path, channel)
+        path.hop(tail, ("sample", "illum-in"), medium=_medium(scope))
         target = self.transmitted_target(path, channel, scope, resolution)
-        path.hop(("sample", "out"), (target, "in"), None)
-        return path.graph()
+        path.hop(("sample", "out"), (target, "in"))
 
 
 GENERIC = NikonInstrument()
@@ -789,14 +739,21 @@ class NikonAcquisition:
     def channel_devices(self, channel: NikonChannel) -> OptikitStateInput | None:
         return self.instrument.channel_devices(channel)
 
-    def channel_lightpath(
+    def channel_instrument(
         self,
         channel: NikonChannel,
-        sample_label: str,
         resolution: Sequence[int] | None = None,
-    ) -> LightpathGraphInput | None:
-        return self.instrument.channel_lightpath(
-            channel, self.scope, sample_label, resolution
+    ) -> OptikitStateInput | None:
+        return self.instrument.channel_instrument(channel, self.scope, resolution)
+
+    def channel_microscope(
+        self,
+        channel: NikonChannel,
+        resolution: Sequence[int] | None = None,
+    ) -> OptikitStateInput | None:
+        """The channel anchor's whole microscope state: devices, instrument and settings."""
+        return merge_states(
+            self.channel_devices(channel), self.channel_instrument(channel, resolution)
         )
 
 

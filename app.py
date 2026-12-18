@@ -11,7 +11,7 @@ multipoint run, and when every frame was taken. See `nd2_metadata`.
 Everything the file says about an image is pinned to a *coordinate*: facts true of the
 whole image (NIS's record, the stand, the objective, the camera, the stage, when it was
 acquired) hang off the anchor that pins no axis; facts true of one channel (its
-histogram, modality, filter, detector, light path) hang off that channel's anchor.
+histogram, modality, filter, detector, instrument) hang off that channel's anchor.
 Physical scale is an edge, not a property. An image shares the file's micrometer world
 only where the file says where it sits along EVERY spatial axis it has: x and y from the
 stage, and z for a stack from the per-plane focus NIS recorded (`world_offsets`).
@@ -733,21 +733,17 @@ def channel_specs(
 def channel_anchors(
     specs: Sequence[ChannelSpec],
     acquisition: NikonAcquisition,
-    sample_label: str,
     resolution: Sequence[int] | None = None,
 ) -> list[CoordinateAnchorInput]:
-    """One anchor per channel: its contrast window, its identity, its optics — laid out
-    the way the instrument that recorded it is built."""
+    """One anchor per channel: its contrast window, its identity, its microscope state —
+    naming the instrument laid out the way the one that recorded it is built."""
     return [
         CoordinateAnchorInput(
             axis_anchors=(AxisAnchorInput(axis="c", value=spec.index),),
             value_histogram=spec.histogram,
             label=LabelInput(label=spec.label),
             microscope=(
-                acquisition.channel_devices(spec.nikon) if spec.nikon is not None else None
-            ),
-            light_graph=(
-                acquisition.channel_lightpath(spec.nikon, sample_label, resolution)
+                acquisition.channel_microscope(spec.nikon, resolution)
                 if spec.nikon is not None
                 else None
             ),
@@ -1379,7 +1375,6 @@ def convert_point(
             *channel_anchors(
                 specs,
                 acquisition,
-                position.name or "Sample",
                 (data.sizes["x"], data.sizes["y"]),
             ),
             # When each timepoint was taken: intervals a nominal period cannot state.

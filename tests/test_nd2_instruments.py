@@ -74,7 +74,7 @@ def test_the_flags_pick_the_model(flags, key):
 
 def test_an_a1_channel_is_scanned_pinholed_and_detected():
     scope = NikonScope(modalities=("fluorescence", "laserScanConfocal", "gaasp"), **OBJECTIVE)
-    graph = I.acquisition_of(scope).channel_lightpath(a1_channel(), "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(a1_channel()).instrument_graph
     check_ports(graph)
     assert chain(graph) == [
         "line-0", "line-1", "combiner", "scanner", "objective", "sample", "pinhole", "emission-filter", "detector",
@@ -89,7 +89,7 @@ def test_an_a1_channel_is_scanned_pinholed_and_detected():
 def test_a_non_descanned_detector_takes_the_light_off_the_objective():
     scope = NikonScope(modalities=("fluorescence", "multiphoton"), **OBJECTIVE)
     channel = a1_channel(modalities=("fluorescence", "multiphoton"), excitation_lines=(920.0,))
-    graph = I.acquisition_of(scope).channel_lightpath(channel, "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(channel).instrument_graph
     check_ports(graph)
     assert "pinhole" not in elements(graph)
     # Out of the objective, past the scanner, straight to the band and the detector.
@@ -99,7 +99,7 @@ def test_a_non_descanned_detector_takes_the_light_off_the_objective():
 def test_a_transmitted_a1_channel_ends_on_the_transmitted_detector():
     scope = NikonScope(modalities=("laserScanConfocal", "transmitDetector"), **OBJECTIVE)
     channel = a1_channel(modalities=("transmitDetector",), name="TD", emission_band=None)
-    graph = I.acquisition_of(scope).channel_lightpath(channel, "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(channel).instrument_graph
     check_ports(graph)
     assert chain(graph)[-2:] == ["sample", "detector"]
     assert elements(graph)["detector"].label == "Transmitted light detector (implied)"
@@ -114,12 +114,16 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
         excitation_lines=(488.0,),
         camera=NikonCamera(name="Andor DU-888 X-12403"),
     )
-    graph = I.acquisition_of(scope).channel_lightpath(channel, "Sample", (1024, 1024))
+    state = I.acquisition_of(scope).channel_instrument(channel, (1024, 1024))
+    graph = state.instrument_graph
     check_ports(graph)
     hops = [(e.source_element_id, e.target_element_id) for e in graph.edges]
     assert ("line-0", "disk") in hops and ("objective", "disk") in hops and ("disk", "camera") in hops
     found = elements(graph)
-    assert found["disk"].label == "Spinning disk (50 um pinholes)"
+    assert found["disk"].label == "Spinning disk"
+    # The pinhole size is how this acquisition set the disk, not part of the instrument.
+    [disk] = [e for e in state.elements if e.element == "disk"]
+    assert disk.diameter is not None
     assert found["camera"].label == "Andor DU-888 X-12403"
     assert list(found["camera"].resolution) == [1024, 1024]
 
@@ -127,7 +131,7 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
 def test_a_brightfield_channel_on_a_spinning_disk_is_transmitted():
     scope = NikonScope(modalities=("brightfield", "spinningDiskConfocal"), **OBJECTIVE)
     channel = NikonChannel(0, "BF", (255, 255, 255), None, None, modalities=("brightfield", "spinningDiskConfocal"))
-    graph = I.acquisition_of(scope).channel_lightpath(channel, "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(channel).instrument_graph
     check_ports(graph)
     assert chain(graph) == ["source", "sample", "objective", "camera"]
     assert elements(graph)["source"].label == "Transmitted light (implied)"
@@ -136,11 +140,11 @@ def test_a_brightfield_channel_on_a_spinning_disk_is_transmitted():
 def test_a_widefield_channel_names_its_filter_only_when_nis_did():
     scope = NikonScope(modalities=("fluorescence", "camera"), **OBJECTIVE)
     plain = NikonChannel(0, "DAPI", None, 453.5, None, modalities=("fluorescence", "camera"))
-    graph = I.acquisition_of(scope).channel_lightpath(plain, "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(plain).instrument_graph
     check_ports(graph)
     assert chain(graph) == ["source", "objective", "sample", "camera"]
     named = NikonChannel(0, "DAPI", None, 453.5, None, modalities=("fluorescence",), filter_name="DAPI cube")
-    graph = I.acquisition_of(scope).channel_lightpath(named, "Sample")
+    graph = I.acquisition_of(scope).channel_instrument(named).instrument_graph
     check_ports(graph)
     assert chain(graph) == ["source", "filter", "objective", "sample", "camera"]
 
