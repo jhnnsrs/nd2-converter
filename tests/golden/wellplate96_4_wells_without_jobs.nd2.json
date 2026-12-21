@@ -1,0 +1,341 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "wellplate96_4_wells_without_jobs.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "209c576db71dbdef",
+     "209c576db71dbdef"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 49327.600000000006,
+     "y": -32261.4
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.02075087969925,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_without_jobs.nd2 (series 2)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "e89071d552459171",
+     "e89071d552459171"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 22438.100000000002,
+     "y": -32261.4
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.02075087969925,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_without_jobs.nd2 (series 3)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "84267c07036fb518",
+     "84267c07036fb518"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 22438.100000000002,
+     "y": -23251.800000000003
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.02075087969925,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_without_jobs.nd2 (series 4)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "9495360e4f05c5ea",
+     "9495360e4f05c5ea"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 40364.4,
+     "y": -14242.300000000001
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.02075087969925,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "wellplate96_4_wells_without_jobs.nd2 - A01",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "209c576db71dbdef",
+    "209c576db71dbdef"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 49327.6,
+    "y": -32261.4
+   },
+   "start": "2025-12-03T19:34:49.907902Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_without_jobs.nd2 - A04",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "e89071d552459171",
+    "e89071d552459171"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 22438.1909091,
+    "y": -32261.4
+   },
+   "start": "2025-12-03T19:35:00.748392Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_without_jobs.nd2 - B04",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "84267c07036fb518",
+    "84267c07036fb518"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 22438.1909091,
+    "y": -23251.8714286
+   },
+   "start": "2025-12-03T19:35:04.436872Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_without_jobs.nd2 - C02",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "9495360e4f05c5ea",
+    "9495360e4f05c5ea"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 40364.4636364,
+    "y": -14242.3428571
+   },
+   "start": "2025-12-03T19:35:11.690772Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

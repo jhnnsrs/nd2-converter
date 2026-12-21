@@ -1,0 +1,341 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "dims_rgb_t3p2c2z3x64y64.nd2 (series 1)",
+    "size": {
+     "t": 3,
+     "c": 2,
+     "z": 3,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint8",
+    "planes": [
+     "248d3c378e9b9928",
+     "f2b2ddf4e32f96de"
+    ],
+    "pixel_um": {
+     "z": 0.01,
+     "y": 0.34285714285714286,
+     "x": 0.34285714285714286
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 33644.3,
+     "y": 3908.7000000000003
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Blue",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 10.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Green",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 500.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "dims_rgb_t3p2c2z3x64y64.nd2 (series 2)",
+    "size": {
+     "t": 3,
+     "c": 2,
+     "z": 3,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint8",
+    "planes": [
+     "2624d29a0176e589",
+     "d78b01a98b1c836f"
+    ],
+    "pixel_um": {
+     "z": 0.01,
+     "y": 0.34285714285714286,
+     "x": 0.34285714285714286
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 37772.700000000004,
+     "y": 3292.1000000000004
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Blue",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 10.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Green",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 500.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "dims_rgb_t3p2c2z3x64y64.nd2 - point 1 - Brightfield",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 3,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint8",
+   "planes": [
+    "9b39d21811d939f5",
+    "b5286312fd03d0db"
+   ],
+   "pixel_um": {
+    "z": 0.01,
+    "y": 0.34285714285714286,
+    "x": 0.34285714285714286
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 33644.3,
+    "y": 3908.7
+   },
+   "start": "2021-09-28T14:29:01.802274Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Red",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Green",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Blue",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "dims_rgb_t3p2c2z3x64y64.nd2 - point 1 - Brightfield",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 3,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint8",
+   "planes": [
+    "5f70bf18a0860070",
+    "596ac86f9159dc3e"
+   ],
+   "pixel_um": {
+    "z": 0.01,
+    "y": 0.34285714285714286,
+    "x": 0.34285714285714286
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 33644.3,
+    "y": 3908.7
+   },
+   "start": "2021-09-28T14:29:01.802274Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Red",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Green",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Blue",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "dims_rgb_t3p2c2z3x64y64.nd2 - point 2 - Brightfield",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 3,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint8",
+   "planes": [
+    "17c7195757c49099",
+    "b755c1a7bb25cc11"
+   ],
+   "pixel_um": {
+    "z": 0.01,
+    "y": 0.34285714285714286,
+    "x": 0.34285714285714286
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 37772.7,
+    "y": 3292.1
+   },
+   "start": "2021-09-28T14:29:06.466274Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Red",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Green",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Blue",
+     "emission_nm": null,
+     "excitation_nm": 420.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "dims_rgb_t3p2c2z3x64y64.nd2 - point 2 - Brightfield",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 3,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint8",
+   "planes": [
+    "5f70bf18a0860070",
+    "c106e5baf511b215"
+   ],
+   "pixel_um": {
+    "z": 0.01,
+    "y": 0.34285714285714286,
+    "x": 0.34285714285714286
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 37772.7,
+    "y": 3292.1
+   },
+   "start": "2021-09-28T14:29:06.466274Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Red",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Green",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Blue",
+     "emission_nm": null,
+     "excitation_nm": 515.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

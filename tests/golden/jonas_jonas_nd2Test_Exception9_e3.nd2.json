@@ -1,0 +1,94 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "jonas_jonas_nd2Test_Exception9_e3.nd2 (series 1)",
+    "size": {
+     "t": 9,
+     "c": 1,
+     "z": 16,
+     "y": 372,
+     "x": 82
+    },
+    "dtype": "uint16",
+    "planes": [
+     "6d84979cdd2eeb2e",
+     "bee3f901f91b4552"
+    ],
+    "pixel_um": {
+     "z": 2.5,
+     "y": 0.1,
+     "x": 0.1
+    },
+    "objective": {
+     "magnification": -1.0,
+     "na": -1.0,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": null,
+     "y": null
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Mono",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": null,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "jonas_jonas_nd2Test_Exception9_e3.nd2",
+   "size": {
+    "t": 9,
+    "c": 1,
+    "z": 16,
+    "y": 372,
+    "x": 82
+   },
+   "dtype": "uint16",
+   "planes": [
+    "6d84979cdd2eeb2e",
+    "bee3f901f91b4552"
+   ],
+   "pixel_um": {
+    "z": 2.5,
+    "y": 0.1,
+    "x": 0.1
+   },
+   "objective": {
+    "magnification": null,
+    "na": null,
+    "immersion": null
+   },
+   "stage_um": {
+    "x": null,
+    "y": null
+   },
+   "start": null,
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Mono",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": null,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,504 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 3,
+     "z": 1,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "250aaf8b4341af4c",
+     "3ce765541b498e3b"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 24644.800000000003,
+     "y": 3871.1000000000004
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 (series 2)",
+    "size": {
+     "t": 1,
+     "c": 3,
+     "z": 1,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "2088e4991665a4ab",
+     "d1b19da2d5eae9fa"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 24625.800000000003,
+     "y": 3889.6000000000004
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 (series 3)",
+    "size": {
+     "t": 1,
+     "c": 3,
+     "z": 1,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "8f39bb5f99743d6b",
+     "0cec43aedd8c8c40"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 24644.600000000002,
+     "y": 3889.9
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 (series 4)",
+    "size": {
+     "t": 1,
+     "c": 3,
+     "z": 1,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "c698a1088a03814b",
+     "e8bfe52e0168ada5"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 24663.4,
+     "y": 3890.2000000000003
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 (series 5)",
+    "size": {
+     "t": 1,
+     "c": 3,
+     "z": 1,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "d49b3cc64b9b6509",
+     "801b83c0555b4f49"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 24644.300000000003,
+     "y": 3908.7000000000003
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": null,
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 - name_B02_0000",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "b6ad0bbbe1a64017",
+    "b6ad0bbbe1a64017"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 24644.8,
+    "y": 3871.1
+   },
+   "start": "2021-09-28T14:10:27.436723Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 - name_B02_0001",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "506195a1e383f1f9",
+    "506195a1e383f1f9"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 24625.8,
+    "y": 3889.6
+   },
+   "start": "2021-09-28T14:10:27.627723Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 - name_B02_0002",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "0d76bbbdecc6993c",
+    "0d76bbbdecc6993c"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 24644.6,
+    "y": 3889.9
+   },
+   "start": "2021-09-28T14:10:27.814683Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 - name_B02_0003",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "15ec42fc59ead407",
+    "15ec42fc59ead407"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 24663.4,
+    "y": 3890.2
+   },
+   "start": "2021-09-28T14:10:28.006703Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "JOBS_Platename_WellB02_ChannelWidefield_Green_Seq0002.nd2 - name_B02_0004",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "629a12907653e59f",
+    "629a12907653e59f"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 24644.3,
+    "y": 3908.7
+   },
+   "start": "2021-09-28T14:10:28.196743Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

@@ -194,6 +194,34 @@ FAR_RED = (255, 70, 70)
 # ---------------------------------------------------------------------------
 
 
+def correct_frame_offsets(f: Any) -> None:
+    """Point nd2 at the pixels of a file whose blocks do not pad their name.
+
+    nd2 (0.12) takes every frame to start 4096 bytes into its block. NIS pads the block's name
+    to make that so, but an old version did not always: there the pixels follow the name at
+    once, and nd2 silently returns the image shifted by 4 kB, its bytes swapped on every
+    other frame. The block states its own length, and an uncompressed frame is its last bytes.
+    """
+    attributes = f.attributes
+    if attributes.compressionType is not None or not attributes.widthBytes:
+        return
+    frame_bytes = attributes.heightPx * attributes.widthBytes
+    offsets = f._rdr._frame_offsets
+    blocks = f._rdr.chunkmap
+    corrected: dict[int, int] = {}
+    with open(f.path, "rb") as raw:
+        for index, assumed in offsets.items():
+            block = blocks[f"ImageDataSeq|{index}!".encode()][0]
+            raw.seek(block)
+            _, name, data = struct.unpack("<IIQ", raw.read(16))
+            start = block + 16 + name + 8
+            if start == assumed or data != frame_bytes + 8:
+                return  # padded, as in every current file: the first block says so for all
+            corrected[index] = start
+    logger.warning("%s does not pad its blocks; reading its frames where they are", f.path)
+    offsets.update(corrected)
+
+
 def file_array(f: Any) -> xr.DataArray:
     """The whole of an ND2 file, lazily: one frame per chunk, read on demand.
 
@@ -205,6 +233,7 @@ def file_array(f: Any) -> xr.DataArray:
     Dims are nd2's, in stored order (``T P Z C Y X``, ``Y X S`` …), with singleton
     loops already dropped.
     """
+    correct_frame_offsets(f)
     return xr.DataArray(f.to_dask(), dims=[str(d) for d in f.sizes])
 
 
@@ -221,7 +250,8 @@ def field_array(
     extent 1 (the per-channel anchors key off it), any other singleton dropped, and
     anything left that is not t/c/z/y/x declared INDEX so the pyramid does not halve it.
 
-    A colour camera's pixel is three samples — nd2's ``S``. With several channels of them
+    A colour camera's pixel is three samples — nd2's ``S`` — turned from the file's blue,
+    green, red to red, green, blue. With several channels of them
     (``C`` × ``S``) each channel is a picture of its own, and is converted as one
     (`rgb_channel`). A stack NIS acquired top-down (`descending_z`) is turned over, so
     that z grows with its index, as the scale registering it claims.
@@ -238,6 +268,9 @@ def field_array(
                 )
             array = array.isel(C=rgb_channel)
         packed_samples = array.sizes["S"] in (3, 4)
+        if array.sizes["S"] == 3:
+            # A current ND2 stores a colour pixel blue first, and nd2 hands it on as stored.
+            array = array.isel(S=slice(None, None, -1))
         array = array.rename({"S": "c"})
 
     array = array.rename({d: str(d).lower() for d in array.dims if str(d) in "TCZYX"})
@@ -532,11 +565,11 @@ def series_optikit(
 ) -> OptikitStateInput | None:
     """The hardware state of the whole image: the instrument's devices
     (`nd2_instruments`), the run itself, and the stage."""
-    focus = f"{position.focus_um:g} um" if position.focus_um is not None else None
+    focus = f"{position.focus_um:.12g} um" if position.focus_um is not None else None
     stage = None
     if centre is not None:
         stage = StageStateInput(
-            x=f"{centre.stage_x:g} um", y=f"{centre.stage_y:g} um", z=focus
+            x=f"{centre.stage_x:.12g} um", y=f"{centre.stage_y:.12g} um", z=focus
         )
     elif focus is not None:
         # The focus is recorded even where the stage is not: state what is known, and
@@ -563,16 +596,16 @@ def series_optikit(
                 setting(f"size-{axis}", number=float(size))
                 for axis, size in data.sizes.items()
             ),
-            setting("spacing-x", quantity=f"{calibration.x_um:g} um" if calibration.x_um else None),
-            setting("spacing-y", quantity=f"{calibration.y_um:g} um" if calibration.y_um else None),
+            setting("spacing-x", quantity=f"{calibration.x_um:.12g} um" if calibration.x_um else None),
+            setting("spacing-y", quantity=f"{calibration.y_um:.12g} um" if calibration.y_um else None),
             setting(
                 "spacing-z",
-                quantity=f"{calibration.z_um:g} um"
+                quantity=f"{calibration.z_um:.12g} um"
                 if calibration.z_um and "z" in data.dims
                 else None,
             ),
             setting("z-order", string="reversed from top-down" if descending_z else None),
-            setting("stack-bottom", quantity=f"{bottom_um:g} um" if bottom_um is not None else None),
+            setting("stack-bottom", quantity=f"{bottom_um:.12g} um" if bottom_um is not None else None),
             # Says out loud what the registration had to assume. There is no way to
             # express "unknown" through a BY_DIMENSION edge.
             setting("scale-note", string=scale_note),
@@ -723,7 +756,8 @@ def channel_specs(
                 color=channel_color(channel, index, implicit_rgb, total),
                 histogram=ValueHistogramInput.from_array(values),
                 clim=display_window(shown),
-                nikon=channel,
+                # A colour camera's three samples came through one light path, its channel's.
+                nikon=nikon[0] if implicit_rgb and nikon else channel,
             )
         )
 

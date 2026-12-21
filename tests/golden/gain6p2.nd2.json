@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "gain6p2.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 2400,
+     "x": 2400
+    },
+    "dtype": "uint16",
+    "planes": [
+     "568fd0033f55d146",
+     "568fd0033f55d146"
+    ],
+    "pixel_um": {
+     "y": 0.18337408312958497,
+     "x": 0.18337408312958497
+    },
+    "objective": {
+     "magnification": 40.0,
+     "na": 0.95,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 9656.2,
+     "y": -3336.3
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 2.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "gain6p2.nd2",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 2400,
+    "x": 2400
+   },
+   "dtype": "uint16",
+   "planes": [
+    "568fd0033f55d146",
+    "568fd0033f55d146"
+   ],
+   "pixel_um": {
+    "y": 0.18337408312958497,
+    "x": 0.18337408312958497
+   },
+   "objective": {
+    "magnification": 40.0,
+    "na": 0.95,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 9656.2,
+    "y": -3336.3
+   },
+   "start": "2018-03-26T17:59:15.387448Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 2.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

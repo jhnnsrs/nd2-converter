@@ -1,0 +1,354 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "t3p3z5c3.nd2 (series 1)",
+    "size": {
+     "t": 3,
+     "c": 3,
+     "z": 5,
+     "y": 64,
+     "x": 64
+    },
+    "dtype": "uint16",
+    "planes": [
+     "b01c67093bc040b5",
+     "fcc9de63e403d789"
+    ],
+    "pixel_um": {
+     "z": 0.5,
+     "y": 0.65,
+     "x": 0.65
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.45,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "DAPI",
+      "samples": 1,
+      "emission_nm": 453.5,
+      "excitation_nm": null,
+      "exposure_ms": 40.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "FITC",
+      "samples": 1,
+      "emission_nm": 524.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     },
+     {
+      "name": "TRITC",
+      "samples": 1,
+      "emission_nm": 603.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "t3p3z5c3.nd2 (series 2)",
+    "size": {
+     "t": 3,
+     "c": 3,
+     "z": 5,
+     "y": 64,
+     "x": 64
+    },
+    "dtype": "uint16",
+    "planes": [
+     "bdfd8631a8a8ca21",
+     "88acd766a53f459e"
+    ],
+    "pixel_um": {
+     "z": 0.5,
+     "y": 0.65,
+     "x": 0.65
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.45,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 1000.0,
+     "y": 1000.0
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "DAPI",
+      "samples": 1,
+      "emission_nm": 453.5,
+      "excitation_nm": null,
+      "exposure_ms": 40.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "FITC",
+      "samples": 1,
+      "emission_nm": 524.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     },
+     {
+      "name": "TRITC",
+      "samples": 1,
+      "emission_nm": 603.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "t3p3z5c3.nd2 (series 3)",
+    "size": {
+     "t": 3,
+     "c": 3,
+     "z": 5,
+     "y": 64,
+     "x": 64
+    },
+    "dtype": "uint16",
+    "planes": [
+     "17cf6cfbd1b946f0",
+     "167ae96d07ffced0"
+    ],
+    "pixel_um": {
+     "z": 0.5,
+     "y": 0.65,
+     "x": 0.65
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.45,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 2000.0,
+     "y": 2000.0
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "DAPI",
+      "samples": 1,
+      "emission_nm": 453.5,
+      "excitation_nm": null,
+      "exposure_ms": 40.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "FITC",
+      "samples": 1,
+      "emission_nm": 524.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     },
+     {
+      "name": "TRITC",
+      "samples": 1,
+      "emission_nm": 603.5,
+      "excitation_nm": null,
+      "exposure_ms": 9.8,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "t3p3z5c3.nd2 - p1",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 5,
+    "y": 64,
+    "x": 64
+   },
+   "dtype": "uint16",
+   "planes": [
+    "b01c67093bc040b5",
+    "fcc9de63e403d789"
+   ],
+   "pixel_um": {
+    "z": 0.5,
+    "y": 0.65,
+    "x": 0.65
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.45,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": null,
+    "y": null
+   },
+   "start": "2023-08-31T14:09:09.928594Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "DAPI",
+     "emission_nm": 453.5,
+     "excitation_nm": null,
+     "exposure_ms": 40.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "FITC",
+     "emission_nm": 524.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    },
+    {
+     "name": "TRITC",
+     "emission_nm": 603.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "t3p3z5c3.nd2 - point 2",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 5,
+    "y": 64,
+    "x": 64
+   },
+   "dtype": "uint16",
+   "planes": [
+    "bdfd8631a8a8ca21",
+    "88acd766a53f459e"
+   ],
+   "pixel_um": {
+    "z": 0.5,
+    "y": 0.65,
+    "x": 0.65
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.45,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 1000.0,
+    "y": 1000.0
+   },
+   "start": "2023-08-31T14:09:12.542272Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "DAPI",
+     "emission_nm": 453.5,
+     "excitation_nm": null,
+     "exposure_ms": 40.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "FITC",
+     "emission_nm": 524.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    },
+    {
+     "name": "TRITC",
+     "emission_nm": 603.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "t3p3z5c3.nd2 - p3",
+   "size": {
+    "t": 3,
+    "c": 3,
+    "z": 5,
+    "y": 64,
+    "x": 64
+   },
+   "dtype": "uint16",
+   "planes": [
+    "17cf6cfbd1b946f0",
+    "167ae96d07ffced0"
+   ],
+   "pixel_um": {
+    "z": 0.5,
+    "y": 0.65,
+    "x": 0.65
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.45,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 2000.0,
+    "y": 2000.0
+   },
+   "start": "2023-08-31T14:09:15.121208Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "DAPI",
+     "emission_nm": 453.5,
+     "excitation_nm": null,
+     "exposure_ms": 40.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "FITC",
+     "emission_nm": 524.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    },
+    {
+     "name": "TRITC",
+     "emission_nm": 603.5,
+     "excitation_nm": null,
+     "exposure_ms": 9.8,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

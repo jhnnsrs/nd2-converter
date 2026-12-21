@@ -1,0 +1,107 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "high_OA_1.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 2,
+     "z": 1,
+     "y": 1300,
+     "x": 1236
+    },
+    "dtype": "uint16",
+    "planes": [
+     "a330c7c6c35e92bb",
+     "100d2535efd38bfe"
+    ],
+    "pixel_um": {
+     "y": 0.065,
+     "x": 0.065
+    },
+    "objective": {
+     "magnification": null,
+     "na": 1.4,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 6793.900000000001,
+     "y": -951.2
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Confocal Green BP",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Confocal Red BP",
+      "samples": 1,
+      "emission_nm": 620.0,
+      "excitation_nm": null,
+      "exposure_ms": 300.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "high_OA_1.nd2",
+   "size": {
+    "t": 1,
+    "c": 2,
+    "z": 1,
+    "y": 1300,
+    "x": 1236
+   },
+   "dtype": "uint16",
+   "planes": [
+    "a330c7c6c35e92bb",
+    "100d2535efd38bfe"
+   ],
+   "pixel_um": {
+    "y": 0.065,
+    "x": 0.065
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.4,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 6793.9,
+    "y": -951.2
+   },
+   "start": "2020-09-22T21:28:19.539243Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Confocal Green BP",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Confocal Red BP",
+     "emission_nm": 620.0,
+     "excitation_nm": null,
+     "exposure_ms": 300.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

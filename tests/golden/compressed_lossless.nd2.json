@@ -1,0 +1,175 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "compressed_lossless.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 256,
+     "x": 256
+    },
+    "dtype": "uint16",
+    "planes": [
+     "1928b298ab3712d7",
+     "1928b298ab3712d7"
+    ],
+    "pixel_um": {
+     "y": 0.065,
+     "x": 0.065
+    },
+    "objective": {
+     "magnification": null,
+     "na": 1.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 47105.5,
+     "y": -12111.1
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "CY5",
+      "samples": 1,
+      "emission_nm": 681.0,
+      "excitation_nm": null,
+      "exposure_ms": 500.0,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "compressed_lossless.nd2 (series 2)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 256,
+     "x": 256
+    },
+    "dtype": "uint16",
+    "planes": [
+     "3d4ff334b7f2cefa",
+     "3d4ff334b7f2cefa"
+    ],
+    "pixel_um": {
+     "y": 0.065,
+     "x": 0.065
+    },
+    "objective": {
+     "magnification": null,
+     "na": 1.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 47100.8,
+     "y": -11310.900000000001
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "CY5",
+      "samples": 1,
+      "emission_nm": 681.0,
+      "excitation_nm": null,
+      "exposure_ms": 500.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "compressed_lossless.nd2 - F02_0000",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 256,
+    "x": 256
+   },
+   "dtype": "uint16",
+   "planes": [
+    "1928b298ab3712d7",
+    "1928b298ab3712d7"
+   ],
+   "pixel_um": {
+    "y": 0.065,
+    "x": 0.065
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.3,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 47105.5,
+    "y": -12111.1
+   },
+   "start": "2022-06-23T22:29:19.160752Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "CY5",
+     "emission_nm": 681.0,
+     "excitation_nm": 640.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "compressed_lossless.nd2 - F02_0001",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 256,
+    "x": 256
+   },
+   "dtype": "uint16",
+   "planes": [
+    "3d4ff334b7f2cefa",
+    "3d4ff334b7f2cefa"
+   ],
+   "pixel_um": {
+    "y": 0.065,
+    "x": 0.065
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.3,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 47100.8,
+    "y": -11310.9
+   },
+   "start": "2022-06-23T22:29:21.237624Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "CY5",
+     "emission_nm": 681.0,
+     "excitation_nm": 640.0,
+     "exposure_ms": 500.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

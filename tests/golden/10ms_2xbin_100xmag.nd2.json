@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "10ms_2xbin_100xmag.nd2 (series 1)",
+    "size": {
+     "t": 20,
+     "c": 1,
+     "z": 1,
+     "y": 512,
+     "x": 672
+    },
+    "dtype": "uint16",
+    "planes": [
+     "c3b62002f2ce2de8",
+     "a2cae0e9dcf31831"
+    ],
+    "pixel_um": {
+     "y": 0.12900297619047618,
+     "x": 0.12900297619047618
+    },
+    "objective": {
+     "magnification": null,
+     "na": 1.4,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 1472.2,
+     "y": 939.1
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "GFP",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 10.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "10ms_2xbin_100xmag.nd2",
+   "size": {
+    "t": 20,
+    "c": 1,
+    "z": 1,
+    "y": 512,
+    "x": 672
+   },
+   "dtype": "uint16",
+   "planes": [
+    "c3b62002f2ce2de8",
+    "a2cae0e9dcf31831"
+   ],
+   "pixel_um": {
+    "y": 0.12900297619047618,
+    "x": 0.12900297619047618
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.4,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 1472.2,
+    "y": 939.1
+   },
+   "start": "2017-03-07T17:04:56.766378Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "GFP",
+     "emission_nm": 535.0,
+     "excitation_nm": 480.0,
+     "exposure_ms": 10.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

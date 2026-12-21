@@ -102,6 +102,14 @@ def convert(path, monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("path", FILES, ids=[p.name for p in FILES])
 def test_every_sample_converts(path, monkeypatch, tmp_path):
+    import nd2
+
+    with nd2.ND2File(path) as f:
+        legacy = f.is_legacy
+    if legacy:
+        with pytest.raises(ValueError, match="legacy"):
+            convert(path, monkeypatch, tmp_path)
+        return
     datasets, calls, _ = convert(path, monkeypatch, tmp_path)
     assert datasets
     assert any(name == "create_scene" for name, _ in calls)

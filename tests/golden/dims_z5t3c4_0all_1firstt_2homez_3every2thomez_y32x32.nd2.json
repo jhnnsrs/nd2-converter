@@ -1,0 +1,139 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "dims_z5t3c4_0all_1firstt_2homez_3every2thomez_y32x32.nd2 (series 1)",
+    "size": {
+     "t": 3,
+     "c": 4,
+     "z": 5,
+     "y": 32,
+     "x": 32
+    },
+    "dtype": "uint16",
+    "planes": [
+     "022b049afe05c1a5",
+     "e5a00aa9991ac8a5"
+    ],
+    "pixel_um": {
+     "z": 1.0,
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 31452.2,
+     "y": -1801.6000000000001
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Widefield Red",
+      "samples": 1,
+      "emission_nm": 620.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Widefield Far-Red",
+      "samples": 1,
+      "emission_nm": 670.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "dims_z5t3c4_0all_1firstt_2homez_3every2thomez_y32x32.nd2",
+   "size": {
+    "t": 3,
+    "c": 4,
+    "z": 5,
+    "y": 32,
+    "x": 32
+   },
+   "dtype": "uint16",
+   "planes": [
+    "022b049afe05c1a5",
+    "e5a00aa9991ac8a5"
+   ],
+   "pixel_um": {
+    "z": 1.0,
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 31452.2,
+    "y": -1801.6
+   },
+   "start": "2021-09-28T14:00:38.904852Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Widefield Red",
+     "emission_nm": 620.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Widefield Far-Red",
+     "emission_nm": 670.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

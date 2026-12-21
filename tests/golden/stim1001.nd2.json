@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "stim1001.nd2 (series 1)",
+    "size": {
+     "t": 7,
+     "c": 1,
+     "z": 1,
+     "y": 64,
+     "x": 64
+    },
+    "dtype": "uint16",
+    "planes": [
+     "dcbfb5c975716261",
+     "a6037fdf04e1a6db"
+    ],
+    "pixel_um": {
+     "y": 0.1625,
+     "x": 0.1625
+    },
+    "objective": {
+     "magnification": 40.0,
+     "na": 1.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": -989.4000000000001,
+     "y": 5064.6
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "ANALY",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 50.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "stim1001.nd2",
+   "size": {
+    "t": 7,
+    "c": 1,
+    "z": 1,
+    "y": 64,
+    "x": 64
+   },
+   "dtype": "uint16",
+   "planes": [
+    "dcbfb5c975716261",
+    "a6037fdf04e1a6db"
+   ],
+   "pixel_um": {
+    "y": 0.1625,
+    "x": 0.1625
+   },
+   "objective": {
+    "magnification": 40.0,
+    "na": 1.3,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": -989.4,
+    "y": 5064.6
+   },
+   "start": "2023-06-22T14:53:17.248976Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "ANALY",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 50.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

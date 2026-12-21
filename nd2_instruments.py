@@ -345,7 +345,7 @@ class NikonInstrument:
             setting("name", string=camera.name),
             setting(
                 "exposure",
-                quantity=f"{camera.exposure_ms:g} ms" if camera.exposure_ms else None,
+                quantity=f"{camera.exposure_ms:.12g} ms" if camera.exposure_ms else None,
             ),
             setting("binning", string=camera.binning),
         )
@@ -615,7 +615,7 @@ class PointScanning(NikonInstrument):
             "scanner",
             setting(
                 "frame-time",
-                quantity=f"{camera.exposure_ms:g} ms" if camera.exposure_ms else None,
+                quantity=f"{camera.exposure_ms:.12g} ms" if camera.exposure_ms else None,
             ),
         )
 

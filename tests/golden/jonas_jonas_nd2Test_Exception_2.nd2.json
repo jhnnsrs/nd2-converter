@@ -1,0 +1,94 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "jonas_jonas_nd2Test_Exception_2.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 31,
+     "y": 520,
+     "x": 696
+    },
+    "dtype": "uint16",
+    "planes": [
+     "1bf675dd83259531",
+     "b75f247270dd1785"
+    ],
+    "pixel_um": {
+     "z": 1.0,
+     "y": null,
+     "x": null
+    },
+    "objective": {
+     "magnification": 60.0,
+     "na": 1.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": null,
+     "y": null
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "PSM_GFP",
+      "samples": 1,
+      "emission_nm": 520.0,
+      "excitation_nm": null,
+      "exposure_ms": null,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "jonas_jonas_nd2Test_Exception_2.nd2",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 31,
+    "y": 520,
+    "x": 696
+   },
+   "dtype": "uint16",
+   "planes": [
+    "1bf675dd83259531",
+    "b75f247270dd1785"
+   ],
+   "pixel_um": {
+    "z": null,
+    "y": null,
+    "x": null
+   },
+   "objective": {
+    "magnification": null,
+    "na": 1.2,
+    "immersion": "WATER"
+   },
+   "stage_um": {
+    "x": 75456.68,
+    "y": 38472.84
+   },
+   "start": "2008-04-02T19:22:06.658331Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "PSM_GFP",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": null,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

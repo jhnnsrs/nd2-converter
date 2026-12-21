@@ -112,6 +112,18 @@ as its snapshot. Each staged scene is also set as the default scene of every dat
 it. It returns the datasets it made. If one point fails, it is logged and the rest still
 convert. Legacy (JPEG 2000) ND2 files are refused.
 
+## Checked against
+
+`tests/golden` holds two readings of each real sample file: Bio-Formats', which this converter does
+not use, and what the converter sent when it was last reviewed. The tests run the whole action and
+compare every image: size, type, pixels, pixel size, objective, stage, time, and per channel its
+name, wavelengths, exposure and pinhole. Where the two readers differ on purpose,
+`tests/known.py` says why.
+
+- `uv run pytest` checks the 32 smaller samples of the nd2 project, packed in `tests/data`.
+- `ND2_SAMPLES=/folder uv run pytest` checks all 56 that have a golden file.
+- `uv run --with bffile python tests/make_golden.py FILE...` writes a golden file (needs Java).
+
 ## Developing
 
 ```sh

@@ -1,0 +1,94 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "jonas_movieSize_JJ_RNAi_hmr-1_001_CropCyan.nd2 (series 1)",
+    "size": {
+     "t": 57,
+     "c": 1,
+     "z": 19,
+     "y": 66,
+     "x": 164
+    },
+    "dtype": "uint16",
+    "planes": [
+     "0c46c91e9376e600",
+     "acef030a09414b62"
+    ],
+    "pixel_um": {
+     "z": 0.6,
+     "y": 0.257988505747128,
+     "x": 0.257988505747128
+    },
+    "objective": {
+     "magnification": 100.0,
+     "na": 1.4,
+     "immersion": "OIL"
+    },
+    "stage_um": {
+     "x": 77456.0,
+     "y": 39802.0
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "488 nm",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 800.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "jonas_movieSize_JJ_RNAi_hmr-1_001_CropCyan.nd2",
+   "size": {
+    "t": 57,
+    "c": 1,
+    "z": 19,
+    "y": 66,
+    "x": 164
+   },
+   "dtype": "uint16",
+   "planes": [
+    "0c46c91e9376e600",
+    "acef030a09414b62"
+   ],
+   "pixel_um": {
+    "z": 0.6,
+    "y": 0.257988505747128,
+    "x": 0.257988505747128
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.4,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 77456.0,
+    "y": 39802.0
+   },
+   "start": "2012-07-03T18:51:28.788517Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "488 nm",
+     "emission_nm": 520.0,
+     "excitation_nm": 488.0,
+     "exposure_ms": 800.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

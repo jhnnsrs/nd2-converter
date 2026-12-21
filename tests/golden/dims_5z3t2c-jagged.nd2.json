@@ -1,0 +1,107 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "dims_5z3t2c-jagged.nd2 (series 1)",
+    "size": {
+     "t": 3,
+     "c": 2,
+     "z": 1,
+     "y": 64,
+     "x": 64
+    },
+    "dtype": "uint16",
+    "planes": [
+     "933b718510ab8d7b",
+     "664a9cade05e03df"
+    ],
+    "pixel_um": {
+     "y": 0.652452890023035,
+     "x": 0.652452890023035
+    },
+    "objective": {
+     "magnification": 10.0,
+     "na": 0.3,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 33644.3,
+     "y": 3908.7000000000003
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Widefield Green",
+      "samples": 1,
+      "emission_nm": 535.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Widefield Red",
+      "samples": 1,
+      "emission_nm": 620.0,
+      "excitation_nm": null,
+      "exposure_ms": 100.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "dims_5z3t2c-jagged.nd2",
+   "size": {
+    "t": 3,
+    "c": 2,
+    "z": 1,
+    "y": 64,
+    "x": 64
+   },
+   "dtype": "uint16",
+   "planes": [
+    "933b718510ab8d7b",
+    "664a9cade05e03df"
+   ],
+   "pixel_um": {
+    "y": 0.652452890023035,
+    "x": 0.652452890023035
+   },
+   "objective": {
+    "magnification": 10.0,
+    "na": 0.3,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 33644.3,
+    "y": 3908.7
+   },
+   "start": "2021-09-28T14:21:06.344543Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Widefield Green",
+     "emission_nm": 535.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Widefield Red",
+     "emission_nm": 620.0,
+     "excitation_nm": null,
+     "exposure_ms": 100.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

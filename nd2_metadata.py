@@ -16,8 +16,8 @@ Two sources, kept apart:
   for all.
 
 Facts NIS did not record stay ``None``. In particular a stage position of exactly
-(0, 0) is what a system without an encoded stage (the Ti2 simulator, for one) writes,
-not a position (`stage_xy`).
+(0, 0) or (-1, -1) is what NIS writes when it did not read the stage, not a position
+(`stage_xy`). A JOBS run writes (-1, -1) there and the real position in the events table.
 """
 
 from __future__ import annotations
@@ -64,14 +64,15 @@ def nm(nanometers: float | None) -> str | None:
     """A wavelength in nanometres, as a Length scalar string."""
     if nanometers is None:
         return None
-    return f"{nanometers:g} nm"
+    return f"{nanometers:.12g} nm"
 
 
 def um(micrometers: float | None) -> str | None:
     """A length in micrometers, as a Length scalar string."""
     if micrometers is None:
         return None
-    return f"{micrometers:g} um"
+    # `:g` alone keeps six digits: a stage at 45231.37 um would lose its nanometres.
+    return f"{micrometers:.12g} um"
 
 
 def _number(value: Any) -> float | None:
@@ -283,7 +284,46 @@ def picture_metadata(f: Any) -> Mapping[str, Any]:
     return {}
 
 
-def _camera(setting: Any) -> NikonCamera | None:
+def _exposure_ms(setting: Any, stated_ms: float | None) -> float | None:
+    """The exposure of one sample setting.
+
+    NIS keeps up to three: the setting's own, and the camera's in its fast (live) and quality
+    modes. They usually agree. Where they do not, only one is the exposure the frames were
+    taken with, and it is the one NIS states in its text info (rounded, so it only picks).
+    """
+    candidates = [
+        value
+        for value in (
+            _positive(_get(setting, "ExposureTime")),
+            _positive(_get(setting, "CameraSetting", "PropertiesFast", "Exposure")),
+            _positive(_get(setting, "CameraSetting", "PropertiesQuality", "Exposure")),
+        )
+        if value is not None
+    ]
+    if stated_ms is None:
+        return candidates[0] if candidates else None
+    for value in candidates:
+        if math.isclose(value, stated_ms, rel_tol=0.02, abs_tol=0.5):
+            return value
+    return stated_ms
+
+
+_EXPOSURE = re.compile(r"\bExposure:\s*([\d.]+)\s*(us|µs|ms|s)\b")
+_IN_MS = {"us": 1e-3, "µs": 1e-3, "ms": 1.0, "s": 1e3}
+
+
+def stated_exposures(f: Any) -> list[float | None]:
+    """The exposure NIS's text info states for each picture plane, in ms."""
+    description = str((f.text_info or {}).get("description", ""))
+    parts = re.split(r"Plane #\d+:", description)
+    found: list[float | None] = []
+    for part in parts[1:] or parts:
+        match = _EXPOSURE.search(part)
+        found.append(float(match[1]) * _IN_MS[match[2]] if match else None)
+    return found
+
+
+def _camera(setting: Any, stated_ms: float | None = None) -> NikonCamera | None:
     camera = _get(setting, "CameraSetting")
     if not isinstance(camera, Mapping):
         return None
@@ -292,8 +332,7 @@ def _camera(setting: Any) -> NikonCamera | None:
     result = NikonCamera(
         name=_text(_get(camera, "CameraUserName")),
         family=_text(_get(camera, "CameraFamilyName")),
-        exposure_ms=_positive(_get(setting, "ExposureTime"))
-        or _positive(_get(camera, "PropertiesQuality", "Exposure")),
+        exposure_ms=_exposure_ms(setting, stated_ms),
         binning=f"{binning_x:g}x{binning_y:g}" if binning_x and binning_y else None,
         format=_text(_get(camera, "FormatQuality", "Desc", "FormatText")),
     )
@@ -350,6 +389,12 @@ def read_channels(f: Any, tree: Mapping[str, Any] | None = None) -> list[NikonCh
     planes = _items(_get(tree, "PicturePlanes", "PlaneNew"))
     settings = _items(_get(tree, "PicturePlanes", "SampleSetting"))
 
+    stated = stated_exposures(f)
+    count = len(f.metadata.channels or [])
+    if len(stated) != count:
+        # Which plane is whose is not said, which does not matter where all say the same.
+        stated = stated[:1] * count if len(set(stated)) == 1 else []
+
     channels: list[NikonChannel] = []
     for index, meta in enumerate(f.metadata.channels or []):
         channel = meta.channel
@@ -366,10 +411,14 @@ def read_channels(f: Any, tree: Mapping[str, Any] | None = None) -> list[NikonCh
             if plane is not None:
                 filter_name, lines, band = _filter_path(plane)
             if setting is not None:
-                camera = _camera(setting)
+                camera = _camera(setting, stated[index] if stated else None)
                 detector = _scan_detectors(setting).get(channel.name)
         except Exception:
             logger.exception("Could not read the NIS settings of channel %s", index)
+
+        if camera is None and stated and stated[index] is not None:
+            # An old file says it in prose alone.
+            camera = NikonCamera(exposure_ms=stated[index])
 
         color = getattr(channel, "color", None)
         channels.append(
@@ -487,11 +536,11 @@ def z_stack(f: Any) -> ZStack | None:
 def stage_xy(x: float | None, y: float | None) -> tuple[float | None, float | None]:
     """A stage position, or ``(None, None)`` when the stage was not read out.
 
-    A system without an encoded stage writes exactly (0, 0) for every point — the Ti2
+    A JOBS run writes (-1, -1) for every point (`wellplate96_4_wells_with_jobs.nd2`). A system without an encoded stage writes exactly (0, 0) for every point — the Ti2
     simulator's ``t3p3z5c3.nd2`` puts all three of its positions there. Read as
     positions, every field would be placed on top of every other.
     """
-    if x is None or y is None or (x == 0 and y == 0):
+    if x is None or y is None or (x, y) in ((0, 0), (-1, -1)):
         return None, None
     return x, y
 
@@ -500,7 +549,8 @@ def read_positions(f: Any, frames: FrameTable | None = None) -> list[Position]:
     """One `Position` per point along ``P``, or the single field when there is no ``P``.
 
     From each point's first frame, not from the loop's list of points: the frame records
-    where the stage actually was (and the name), the list where it was meant to go.
+    where the stage actually was (and the name), the list where it was meant to go. Where
+    the frame says nothing, the events table may (`FrameTable.stage_um`).
     """
     count = int(f.sizes.get("P", 1))
     if "P" in f.sizes and frames is None:
@@ -522,6 +572,8 @@ def read_positions(f: Any, frames: FrameTable | None = None) -> list[Position]:
                 name = _text(frame.position.name)
             except Exception:
                 logger.exception("Could not read where position %s was", index)
+        if x is None and seq is not None and frames is not None and len(frames.stage_um) > seq:
+            x, y = stage_xy(*(_number(value) for value in frames.stage_um[seq]))
         found.append(Position(index if "P" in f.sizes else None, name, x, y, focus))
     return found
 
@@ -544,6 +596,8 @@ class FrameTable:
     axes: Mapping[str, np.ndarray]
     times: np.ndarray
     z_um: np.ndarray
+    #: ``(frame, x and y)``, NaN where the events table has no stage column.
+    stage_um: np.ndarray = dataclasses.field(default_factory=lambda: np.empty((0, 2)))
 
     @classmethod
     def of_loops(
@@ -599,6 +653,8 @@ def read_frame_table(f: Any) -> FrameTable:
     times = np.full(count, np.datetime64("NaT", "us"))
     z_um = np.full(count, np.nan)
 
+    stage_um = np.full((count, 2), np.nan)
+
     relative = np.full(count, np.nan)
     try:
         table = f.events(orient="list")
@@ -608,6 +664,7 @@ def read_frame_table(f: Any) -> FrameTable:
     index = list(table.get("Index", []))
     seconds = list(table.get("Time [s]", []))
     z_column = list(table.get("Z Coord [µm]", []))
+    stage_columns = [list(table.get(f"{axis} Coord [µm]", [])) for axis in "XY"]
     for row, seq in enumerate(index):
         seq_number = _number(seq)
         if seq_number is None or not 0 <= int(seq_number) < count:
@@ -617,6 +674,9 @@ def read_frame_table(f: Any) -> FrameTable:
             relative[seq] = float(seconds[row])
         if row < len(z_column) and _number(z_column[row]) is not None:
             z_um[seq] = float(z_column[row])
+        for axis, column in enumerate(stage_columns):
+            if row < len(column) and _number(column[row]) is not None:
+                stage_um[seq, axis] = float(column[row])
 
     try:
         first = f.frame_metadata(0).channels[0].time
@@ -635,7 +695,14 @@ def read_frame_table(f: Any) -> FrameTable:
     except Exception:
         logger.exception("Could not read the ND2 frame times")
 
-    return FrameTable.of_loops(loops, times, z_um)
+    # A damaged stamp reads as the year 60000, which no calendar holds.
+    known = ~np.isnat(times)
+    absurd = known & ((times < np.datetime64("1980-01-01")) | (times > np.datetime64("2100-01-01")))
+    if absurd.any():
+        logger.warning("%s frame(s) carry an impossible time; it is left out", int(absurd.sum()))
+        times[absurd] = np.datetime64("NaT", "us")
+
+    return dataclasses.replace(FrameTable.of_loops(loops, times, z_um), stage_um=stage_um)
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "E12g-1_cy3b-P1-E05g-2-THG-20xd_1_50-RH_2_P1-5n_survey002.nd2 (series 1)",
+    "size": {
+     "t": 85,
+     "c": 1,
+     "z": 1,
+     "y": 384,
+     "x": 384
+    },
+    "dtype": "uint16",
+    "planes": [
+     "36163f0b70bfb01c",
+     "acae4c53b56bb9a3"
+    ],
+    "pixel_um": {
+     "y": 0.156473318559306,
+     "x": 0.156473318559306
+    },
+    "objective": {
+     "magnification": null,
+     "na": 1.49,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": null,
+     "y": null
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Mono",
+      "samples": 1,
+      "emission_nm": 600.0,
+      "excitation_nm": null,
+      "exposure_ms": 150.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "E12g-1_cy3b-P1-E05g-2-THG-20xd_1_50-RH_2_P1-5n_survey002.nd2",
+   "size": {
+    "t": 85,
+    "c": 1,
+    "z": 1,
+    "y": 384,
+    "x": 384
+   },
+   "dtype": "uint16",
+   "planes": [
+    "36163f0b70bfb01c",
+    "acae4c53b56bb9a3"
+   ],
+   "pixel_um": {
+    "y": 0.156473318559306,
+    "x": 0.156473318559306
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.49,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": null,
+    "y": null
+   },
+   "start": "2021-09-13T19:03:49.953517Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Mono",
+     "emission_nm": 600.0,
+     "excitation_nm": 561.0,
+     "exposure_ms": 150.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

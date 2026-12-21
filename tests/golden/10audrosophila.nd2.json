@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "10audrosophila.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 512,
+     "x": 512
+    },
+    "dtype": "uint16",
+    "planes": [
+     "15528a57ea0cf646",
+     "15528a57ea0cf646"
+    ],
+    "pixel_um": {
+     "y": 0.33711289218409596,
+     "x": 0.33711289218409596
+    },
+    "objective": {
+     "magnification": 20.0,
+     "na": 0.75,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": -7350.200000000001,
+     "y": -3601.3
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "FITC",
+      "samples": 1,
+      "emission_nm": 525.0,
+      "excitation_nm": null,
+      "exposure_ms": 1955.005304215476,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "10audrosophila.nd2",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 512,
+    "x": 512
+   },
+   "dtype": "uint16",
+   "planes": [
+    "15528a57ea0cf646",
+    "15528a57ea0cf646"
+   ],
+   "pixel_um": {
+    "y": 0.33711289218409596,
+    "x": 0.33711289218409596
+   },
+   "objective": {
+    "magnification": 20.0,
+    "na": 0.75,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": -7350.2,
+    "y": -3601.3
+   },
+   "start": "2019-10-04T15:35:29.697038Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "FITC",
+     "emission_nm": 525.0,
+     "excitation_nm": 489.3,
+     "exposure_ms": null,
+     "pinhole_um": 178.799489144
+    }
+   ]
+  }
+ ]
+}

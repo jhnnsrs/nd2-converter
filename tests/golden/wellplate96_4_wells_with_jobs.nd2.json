@@ -1,0 +1,341 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "wellplate96_4_wells_with_jobs.nd2 (series 1)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "cd1f5af80a9b1b65",
+     "cd1f5af80a9b1b65"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 49312.3,
+     "y": -32317.2
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.020750879699248,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_with_jobs.nd2 (series 2)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "33284aa5a22c3580",
+     "33284aa5a22c3580"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 22338.0,
+     "y": -32313.4
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.020750879699248,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_with_jobs.nd2 (series 3)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "73b341cc2a4862cd",
+     "73b341cc2a4862cd"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 22345.5,
+     "y": -23320.5
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.020750879699248,
+      "pinhole_um": null
+     }
+    ]
+   },
+   {
+    "name": "wellplate96_4_wells_with_jobs.nd2 (series 4)",
+    "size": {
+     "t": 1,
+     "c": 1,
+     "z": 1,
+     "y": 128,
+     "x": 128
+    },
+    "dtype": "uint16",
+    "planes": [
+     "35ba79115ab99b9b",
+     "35ba79115ab99b9b"
+    ],
+    "pixel_um": {
+     "y": 1.625,
+     "x": 1.625
+    },
+    "objective": {
+     "magnification": 4.0,
+     "na": 0.2,
+     "immersion": "OTHER"
+    },
+    "stage_um": {
+     "x": 40336.0,
+     "y": -14331.400000000001
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "Brightfield",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 3.020750879699248,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "wellplate96_4_wells_with_jobs.nd2 - A1",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "cd1f5af80a9b1b65",
+    "cd1f5af80a9b1b65"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 49312.3,
+    "y": -32317.2
+   },
+   "start": "2025-12-03T19:43:26.768346Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_with_jobs.nd2 - A4",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "33284aa5a22c3580",
+    "33284aa5a22c3580"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 22338.0,
+    "y": -32313.4
+   },
+   "start": "2025-12-03T19:43:37.685496Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_with_jobs.nd2 - B4",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "73b341cc2a4862cd",
+    "73b341cc2a4862cd"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 22345.5,
+    "y": -23320.5
+   },
+   "start": "2025-12-03T19:43:41.370666Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  },
+  {
+   "name": "wellplate96_4_wells_with_jobs.nd2 - C2",
+   "size": {
+    "t": 1,
+    "c": 1,
+    "z": 1,
+    "y": 128,
+    "x": 128
+   },
+   "dtype": "uint16",
+   "planes": [
+    "35ba79115ab99b9b",
+    "35ba79115ab99b9b"
+   ],
+   "pixel_um": {
+    "y": 1.625,
+    "x": 1.625
+   },
+   "objective": {
+    "magnification": 4.0,
+    "na": 0.2,
+    "immersion": "AIR"
+   },
+   "stage_um": {
+    "x": 40336.0,
+    "y": -14331.4
+   },
+   "start": "2025-12-03T19:43:48.665576Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "Brightfield",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 3.02075,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

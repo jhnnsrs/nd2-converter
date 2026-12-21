@@ -1,0 +1,109 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "jonas_header_test1.nd2 (series 1)",
+    "size": {
+     "t": 7,
+     "c": 2,
+     "z": 3,
+     "y": 520,
+     "x": 696
+    },
+    "dtype": "uint16",
+    "planes": [
+     "8491d895ac0722f4",
+     "521787c217673438"
+    ],
+    "pixel_um": {
+     "z": 0.5,
+     "y": 0.12863494437945,
+     "x": 0.12863494437945
+    },
+    "objective": {
+     "magnification": 100.0,
+     "na": 1.4,
+     "immersion": "OIL"
+    },
+    "stage_um": {
+     "x": null,
+     "y": null
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "PSM_GFP",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 200.0,
+      "pinhole_um": null
+     },
+     {
+      "name": "Jonas_DIC",
+      "samples": 1,
+      "emission_nm": null,
+      "excitation_nm": null,
+      "exposure_ms": 200.0,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "jonas_header_test1.nd2",
+   "size": {
+    "t": 7,
+    "c": 2,
+    "z": 3,
+    "y": 520,
+    "x": 696
+   },
+   "dtype": "uint16",
+   "planes": [
+    "8491d895ac0722f4",
+    "521787c217673438"
+   ],
+   "pixel_um": {
+    "z": 0.5,
+    "y": 0.12863494437945,
+    "x": 0.12863494437945
+   },
+   "objective": {
+    "magnification": 100.0,
+    "na": 1.4,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": null,
+    "y": null
+   },
+   "start": "2009-03-06T15:56:46.283556Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "PSM_GFP",
+     "emission_nm": 520.0,
+     "excitation_nm": 488.0,
+     "exposure_ms": 200.0,
+     "pinhole_um": null
+    },
+    {
+     "name": "Jonas_DIC",
+     "emission_nm": null,
+     "excitation_nm": null,
+     "exposure_ms": 200.0,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}

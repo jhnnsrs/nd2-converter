@@ -1,0 +1,92 @@
+{
+ "bioformats": {
+  "version": "8.5.0",
+  "images": [
+   {
+    "name": "aryeh_MeOh_high_fluo_007.nd2 (series 1)",
+    "size": {
+     "t": 13,
+     "c": 1,
+     "z": 1,
+     "y": 600,
+     "x": 800
+    },
+    "dtype": "uint16",
+    "planes": [
+     "dced2d083becefb5",
+     "d533719b709d8902"
+    ],
+    "pixel_um": {
+     "y": 0.37,
+     "x": 0.37
+    },
+    "objective": {
+     "magnification": 40.0,
+     "na": 1.3,
+     "immersion": "OIL"
+    },
+    "stage_um": {
+     "x": null,
+     "y": null
+    },
+    "start": null,
+    "channels": [
+     {
+      "name": "pdt-405",
+      "samples": 1,
+      "emission_nm": 460.0,
+      "excitation_nm": null,
+      "exposure_ms": 3.5,
+      "pinhole_um": null
+     }
+    ]
+   }
+  ]
+ },
+ "ours": [
+  {
+   "name": "aryeh_MeOh_high_fluo_007.nd2",
+   "size": {
+    "t": 13,
+    "c": 1,
+    "z": 1,
+    "y": 600,
+    "x": 800
+   },
+   "dtype": "uint16",
+   "planes": [
+    "dced2d083becefb5",
+    "d533719b709d8902"
+   ],
+   "pixel_um": {
+    "y": 0.37,
+    "x": 0.37
+   },
+   "objective": {
+    "magnification": 40.0,
+    "na": 1.3,
+    "immersion": "OIL"
+   },
+   "stage_um": {
+    "x": 82339.04,
+    "y": 59405.5
+   },
+   "start": "2010-12-29T10:19:50.105058Z",
+   "spectral_nm": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "channels": [
+    {
+     "name": "pdt-405",
+     "emission_nm": 460.0,
+     "excitation_nm": 400.0,
+     "exposure_ms": 3.474,
+     "pinhole_um": null
+    }
+   ]
+  }
+ ]
+}
