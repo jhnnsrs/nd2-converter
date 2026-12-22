@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v0.2.0 (2026-12-22)
+
+### Bug Fixes
+
+- Colour images are red, green, blue; and what is sent is held against Bio-Formats
+  ([`cdd8ff1`](https://github.com/jhnnsrs/nd2-converter/commit/cdd8ff15f7d8bf62138b6d657d6dd26290f887cf))
+
+### Chores
+
+- Lock mikro 16.6
+  ([`5d2fe5b`](https://github.com/jhnnsrs/nd2-converter/commit/5d2fe5b1c34ac5ef8e12ac9a05d4791240d7f341))
+
+### Features
+
+- State what the light of a channel went through
+  ([`5937b04`](https://github.com/jhnnsrs/nd2-converter/commit/5937b0446f1c0169db3fed97794b3b66d89f2ed8))
+
+
 ## v0.1.8 (2026-12-18)
 
 ### Bug Fixes
