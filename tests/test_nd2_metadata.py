@@ -164,7 +164,6 @@ def test_the_record_is_json_whatever_nd2_hands_back():
         metadata={"value": np.float32(1.5), "nan": float("nan")},
     )
     record = json.loads(N.image_record(f, "x.nd2", "7", N.Position(1, "A01", 1.0, 2.0, 3.0)))
-    assert record["format"] == "nikon-nd2"
     assert record["position_name"] == "A01"
     assert record["experiment"][0]["device"] == "Ti2 ZDrive"
     assert record["metadata"] == {"value": 1.5, "nan": None}

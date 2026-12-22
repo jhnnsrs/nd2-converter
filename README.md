@@ -15,20 +15,16 @@ and reads the file with [nd2](https://pypi.org/project/nd2/):
   scratch Zarr. Only pyramid level 1 (¼ of the base, ⅛ for a z-stack) is persisted,
   next to the download, so that the coarser levels do not each re-read the base.
 - **NIS-Elements' own metadata.** nd2's typed record of the run (attributes, text info,
-  the experiment's loops, per-channel metadata) goes on the image anchor verbatim, as
-  `{"format": "nikon-nd2", …}` in the anchor's metadata blob.
+  the experiment's loops, per-channel metadata) goes on the image anchor verbatim, as its
+  acquisition metadata (`format: "nikon-nd2"`).
   - The image anchor pins no axis, so it holds over the whole image. It carries the
-    stand, the objective (NA, immersion, order code), the camera (or scan head) and its
-    binning, the stage, and the acquisition window, from the point's first frame to its
-    last (UTC).
+    stand, the camera's (or scan head's) model, format and orientation, and the acquisition
+    window, from the point's first frame to its last (UTC).
   - A time series also states each timepoint's own window on its `{t: i}` anchor, so
     irregular intervals survive. mikro derives the dataset's
     `acquisitionStart`/`acquisitionEnd` from these windows.
-  - Each channel anchor gets its modality flags, its NIS colour, its emission and
-    excitation, and the filter path's laser lines and detection band. On a camera system
-    it also gets the exposure. On a point scanner it gets the PMT/GaAsP voltage, offset
-    and laser power, plus the pinhole. These are recorded as device settings and a light
-    path.
+  - Each channel anchor gets its modality flags, its NIS colour, what it excited and
+    detected, and its [light path](#light-paths).
   - `nd2_metadata.py` documents where each of these lives. The camera, filter and
     detector details come from nd2's *unstructured* metadata, which nd2 calls
     experimental, so they degrade to absent rather than fail.
@@ -38,32 +34,41 @@ and reads the file with [nd2](https://pypi.org/project/nd2/):
 - **Tuned pyramids.** `levels=0` (the default) halves until the coarsest level is
   ≤ 512 px.
 
-## Instrument models
+## Light paths
 
-Each file is laid out on the kind of microscope its channels' modality flags describe
-(`nd2_instruments.py`). There is no system name to match, as there is in a LIF.
+Each channel states what its light went through (`light_path.py`), and every hop what the
+light is there for: excitation, emission or illumination. Only what the file states is
+there. A stage position, the objective with its order code, and the camera with its serial
+number, exposure, binning and gain are in every path that has them.
+
+NIS keeps part of this in prose alone, which `nd2_text.py` reads:
+
+- **The light source** is the one whose shutter opened for the exposure, with the lines that
+  were on and their power. Where the text names none, a laser system's lines come from the
+  filter path. A brightfield, DIC or phase channel is lit from behind the sample, so an epi
+  source left on is not its light.
+- **Filter turrets and wheels** are changers: the slot each stood at, and the filter in it
+  where the user named it. A changer whose name does not say where in the light it stands
+  ("Filter2") is a device setting instead.
+
+The channels' modality flags decide how the path is read (`nd2_instruments.py`). There is no
+system name to match, as there is in a LIF.
 
 | Model | Flags | Light path |
 |---|---|---|
-| `nikon.point-scanning` | laserScanConfocal, pmt, gaasp, multiphoton, nonDescannedDetector | lines → combiner → scanner → objective → sample → objective → scanner → pinhole → band → PMT/GaAsP (A1, AX, C2). A non-descanned detector takes the light off the objective; the transmitted detector sits behind the sample. |
-| `nikon.spinning-disk` | spinningDiskConfocal, sora, dsdConfocal, sweptField…, RCM, iSIM, liveSR | lines → disk (with its pinhole size) → objective → sample → objective → disk → camera |
-| `nikon.sim` | SIM | lines → structured illumination → objective → sample → objective → camera |
-| `nikon.tirf` | TIRF | lines → objective → sample → objective → camera |
-| `nikon.widefield` | camera, fluorescence, brightfield, DIC, phase | light source → [named filter] → objective → sample → objective → [filter] → camera |
+| `nikon.point-scanning` | laserScanConfocal, pmt, gaasp, multiphoton, nonDescannedDetector | lines → dichroic → scanner → objective → sample, and back → pinhole → band → PMT/GaAsP (A1, AX, C2). A non-descanned detector takes the light off the objective, the transmitted detector sits behind the sample. |
+| `nikon.spinning-disk` | spinningDiskConfocal, sora, dsdConfocal, sweptField…, RCM, iSIM, liveSR | lines → disk → objective → sample → objective → disk → camera |
+| `nikon.sim`, `nikon.tirf` | SIM, TIRF | lines → objective → sample → objective → camera |
+| `nikon.widefield` | camera, fluorescence, brightfield, DIC, phase | source → filters → objective → sample → objective → filters → camera |
 | `nikon.generic` | none | what the file names |
 
-The first matching row wins. A channel whose own flags say transmitted light
-(brightfield, DIC, phase) is drawn as lamp → sample → objective → camera on any model.
-
-An element the file names is recorded: a laser line, the camera, the detector, the
-pinhole, a named filter. One that only the design implies is labelled "(implied)" and
-carries no numbers: the scanner, the disk without its pinhole size, the combiner, a
-widefield light source. mikro has no instrument entity yet, so the model rides on the
-image anchor's `microscope` device as `instrument-model`, `family` and `modalities`.
+The first matching row wins. The model rides on the image anchor's `microscope` device as
+`instrument-model`, `family` and `modalities`. The zoom and relay magnification of a camera
+system are settings too: they do not always agree with the pixel size NIS calibrated.
 
 Only the files of the nd2 project's test set have been checked: Ti, Ti2, A1, spinning
-disk, DS-Fi3/Qi2 colour cameras, Flash4.0, Kinetix, Andor. SIM and TIRF are modelled
-from the flags alone.
+disk, DS-Fi3/Qi2 colour cameras, Flash4.0, Kinetix, Andor. SIM and TIRF are read from the
+flags alone.
 
 ## Placement
 

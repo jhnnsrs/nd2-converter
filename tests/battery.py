@@ -89,12 +89,14 @@ class _Client:
 
 
 def _elements(anchor: Facts, kind: str) -> Iterator[Facts]:
-    microscope = anchor.get("microscope") or {}
-    graph = microscope.get("instrument_graph") or {}
-    states = {state["element"]: state for state in microscope.get("elements", [])}
-    for element in graph.get("elements", []):
-        if element.get("kind") == kind:
-            yield {**element, **{k: v for k, v in states.get(element["id"], {}).items() if v is not None}}
+    """The elements of a kind on the anchor's light path, what each was sold as and set to beside its own fields."""
+    path = (anchor.get("microscope") or {}).get("light_path") or {}
+    waiting = list(path.get("elements", []))
+    while waiting:
+        element = waiting.pop(0)
+        waiting += [element[held] for held in ("active", "holds") if element.get(held)]
+        if element["kind"] == kind:
+            yield {**element, **(element.get("nominal") or {}), **(element.get("config") or {})}
 
 
 def _setting(anchor: Facts, name: str, *, device: str = "") -> Any:
@@ -127,8 +129,10 @@ def _facts(image: Facts, placement: Facts) -> Facts:
     channels = {
         a["axis_anchors"][0]["value"]: a for a in image["anchors"] if [x["axis"] for x in a["axis_anchors"]] == ["c"]
     }
-    objective = next((e for a in (whole, *channels.values()) for e in _elements(a, "OBJECTIVE")), {})
-    stage = (whole.get("microscope") or {}).get("stage") or {}
+    objective, stage = (
+        next((e for a in (whole, *channels.values()) for e in _elements(a, kind)), {}) for kind in ("OBJECTIVE", "STAGE")
+    )
+    position = stage.get("position") or {}
     window = whole.get("acquisition_window")
     scale = placement.get("scale") or {}
     return {
@@ -140,9 +144,9 @@ def _facts(image: Facts, placement: Facts) -> Facts:
         "objective": {
             "magnification": objective.get("magnification"),
             "na": objective.get("numerical_aperture"),
-            "immersion": objective.get("immersion_medium"),
+            "immersion": objective.get("immersion"),
         },
-        "stage_um": {axis: quantity(stage.get(axis), UM) for axis in "xy"},
+        "stage_um": {axis: quantity(position.get(axis), UM) for axis in "xy"},
         "start": window["start"] if window else None,
         "spectral_nm": [
             None if (value := quantity(_setting(whole, f"{scan}-scan-{end}"), UM)) is None else round(value * 1e3, 6)

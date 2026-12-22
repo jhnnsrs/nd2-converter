@@ -90,14 +90,14 @@
     {
      "name": "Confocal Green BP",
      "emission_nm": 535.0,
-     "excitation_nm": null,
+     "excitation_nm": 488.0,
      "exposure_ms": 100.0,
      "pinhole_um": null
     },
     {
      "name": "Confocal Red BP",
      "emission_nm": 620.0,
-     "excitation_nm": null,
+     "excitation_nm": 561.0,
      "exposure_ms": 300.0,
      "pinhole_um": null
     }

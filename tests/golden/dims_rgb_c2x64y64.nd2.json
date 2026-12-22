@@ -90,21 +90,21 @@
     {
      "name": "Red",
      "emission_nm": null,
-     "excitation_nm": 420.0,
+     "excitation_nm": null,
      "exposure_ms": 10.0,
      "pinhole_um": null
     },
     {
      "name": "Green",
      "emission_nm": null,
-     "excitation_nm": 420.0,
+     "excitation_nm": null,
      "exposure_ms": 10.0,
      "pinhole_um": null
     },
     {
      "name": "Blue",
      "emission_nm": null,
-     "excitation_nm": 420.0,
+     "excitation_nm": null,
      "exposure_ms": 10.0,
      "pinhole_um": null
     }
@@ -148,21 +148,21 @@
     {
      "name": "Red",
      "emission_nm": null,
-     "excitation_nm": 515.0,
+     "excitation_nm": null,
      "exposure_ms": 500.0,
      "pinhole_um": null
     },
     {
      "name": "Green",
      "emission_nm": null,
-     "excitation_nm": 515.0,
+     "excitation_nm": null,
      "exposure_ms": 500.0,
      "pinhole_um": null
     },
     {
      "name": "Blue",
      "emission_nm": null,
-     "excitation_nm": 515.0,
+     "excitation_nm": null,
      "exposure_ms": 500.0,
      "pinhole_um": null
     }

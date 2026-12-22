@@ -1,4 +1,4 @@
-"""Instrument metadata builders for the converters here: settings and device states an ingest records.
+"""Instrument metadata builders for the converters here: settings, device states and light paths.
 
 A converter reads a pile of loosely-typed header fields and has to turn them into
 `SettingInput`s and `DeviceStateInput`s. The server enforces that a `SettingInput` fills
@@ -19,7 +19,10 @@ Used to be ``mikro.metadata``; it is converter tooling, not client API, so it li
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -28,15 +31,26 @@ from kanne.scalars import GenericQuantity
 if TYPE_CHECKING:
     from mikro.api.schema import (
         DeviceStateInput,
-        EdgeBeamInput,
-        ElementStateInput,
-        LightEdgeInput,
-        OpticalElementInput,
-        OptikitStateInput,
+        LightPathElementInput,
+        LightPathInput,
+        LightRole,
+        PartIdentifierInput,
+        PartScope,
         SettingInput,
+        StatedValueInput,
     )
 
-__all__ = ["InstrumentPath", "device", "devices", "merge_states", "setting", "settings", "text"]
+__all__ = [
+    "PathBuilder",
+    "device",
+    "devices",
+    "identifier",
+    "seconds",
+    "setting",
+    "settings",
+    "slug",
+    "text",
+]
 
 
 def text(value: object) -> str | None:
@@ -109,91 +123,78 @@ def devices(*items: DeviceStateInput | None) -> list[DeviceStateInput]:
 
 
 @dataclass
-class InstrumentPath:
-    """An instrument graph and how one acquisition set it, built together.
+class PathBuilder:
+    """What one channel's light went through, put together element by element."""
 
-    The graph is hashed into the instrument, so it holds only hardware; values that
-    change per acquisition (gain, pinhole size, beams) go into the state. An edge
-    cannot name a port its element lacks, nor a state an element the graph lacks.
-    """
+    elements: list[LightPathElementInput] = field(default_factory=list)
+    edges: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
 
-    model: str = ""
-    elements: list[OpticalElementInput] = field(default_factory=list)
-    edges: list[LightEdgeInput] = field(default_factory=list)
-    states: list[ElementStateInput] = field(default_factory=list)
-    beams: list[EdgeBeamInput] = field(default_factory=list)
-
-    def add(
-        self, element: OpticalElementInput, *items: SettingInput | None, **slots: Any
-    ) -> OpticalElementInput:
-        """Add an element; `items` and `slots` are how this acquisition set it."""
-        from mikro.api.schema import ElementStateInput
-
+    def add(self, element: LightPathElementInput) -> str:
         self.elements.append(element)
-        kept = settings(*items)
-        slots = {k: v for k, v in slots.items() if v is not None}
-        if kept or slots:
-            self.states.append(
-                ElementStateInput(element=element.id, settings=tuple(kept), **slots)
-            )
-        return element
+        return element.id
 
-    def hop(
+    def way(
         self,
-        source: tuple[str, str] | None,
-        target: tuple[str, str],
-        beam: dict[str, Any] | None = None,
-        medium: str = "AIR",
+        stations: Sequence[str | None],
+        role: LightRole | None = None,
+        *,
+        medium: str | None = None,
     ) -> None:
-        """Join two ports; `beam` is the light on the edge (wavelength, mode_hint)."""
-        from mikro.api.schema import EdgeBeamInput, LightEdgeInput
+        """Send light through these stations, in order; None stands for one there is not.
 
-        if source is None:
-            return
-        edge = f"{source[0]}:{source[1]}->{target[0]}:{target[1]}"
-        self.edges.append(
-            LightEdgeInput(
-                id=edge,
-                source_element_id=source[0],
-                source_port_id=source[1],
-                target_element_id=target[0],
-                target_port_id=target[1],
-                medium=medium,
-            )
-        )
-        light = {k: v for k, v in (beam or {}).items() if v is not None}
-        if light:
-            self.beams.append(EdgeBeamInput(edge=edge, **light))
+        Beams that share a hop share its edge. Between objective and stage the light is
+        focused, and went through `medium`.
+        """
+        kinds = {element.id: element.kind for element in self.elements}
+        for hop in pairwise(station for station in stations if station is not None):
+            edge = self.edges.setdefault(hop, {"roles": []})
+            if role is not None and role not in edge["roles"]:
+                edge["roles"].append(role)
+            if {kinds[hop[0]], kinds[hop[1]]} == {"OBJECTIVE", "STAGE"}:
+                edge |= {"focused": True, "medium": medium}
 
-    def implied(self, label: str) -> str:
-        return f"{label} (implied)"
+    def path(
+        self,
+        identifiers: Sequence[PartIdentifierInput] = (),
+        stated: Sequence[StatedValueInput] = (),
+    ) -> LightPathInput:
+        from mikro.api.schema import LightPathEdgeInput, LightPathInput
 
-    @property
-    def implied_note(self) -> str:
-        return f"implied by {self.model}"
-
-    def state(self, **rest: Any) -> OptikitStateInput | None:
-        """The microscope state naming this graph inline; None with nothing to join."""
-        from mikro.api.schema import InstrumentInput, OptikitStateInput
-
-        if len(self.elements) < 2 or not self.edges:
-            return None
-        return OptikitStateInput(
-            instrument_graph=InstrumentInput(elements=self.elements, edges=self.edges),
-            elements=tuple(self.states),
-            beams=tuple(self.beams),
-            **{k: v for k, v in rest.items() if v is not None},
+        return LightPathInput(
+            identifiers=tuple(identifiers) or None,
+            elements=tuple(self.elements),
+            edges=tuple(
+                LightPathEdgeInput(
+                    source=source,
+                    target=target,
+                    **{**edge, "roles": tuple(edge["roles"]) or None},
+                )
+                for (source, target), edge in self.edges.items()
+            ),
+            stated=tuple(stated) or None,
         )
 
 
-def merge_states(*states: OptikitStateInput | None) -> OptikitStateInput | None:
-    """One state from several; a later state's set fields win."""
-    kept = [state for state in states if state is not None]
-    if not kept:
+def identifier(scope: PartScope, value: str | None) -> list[PartIdentifierInput]:
+    """The identifier, as a list to add to others; empty for a placeholder such as "0"."""
+    from mikro.api.schema import PartIdentifierInput
+
+    value = (value or "").strip()
+    if not value.strip("0-. "):
+        return []
+    return [PartIdentifierInput(scope=scope, value=value)]
+
+
+def seconds(value: float | None) -> str | None:
+    """A time in seconds, as a Duration in the unit it reads best in."""
+    if value is None:
         return None
-    merged = kept[0]
-    for state in kept[1:]:
-        merged = merged.model_copy(
-            update={name: getattr(state, name) for name in state.model_fields_set}
-        )
-    return merged
+    size, unit = next(
+        (each for each in ((1.0, "s"), (1e-3, "ms"), (1e-6, "us"), (1e-9, "ns")) if abs(value) >= each[0]),
+        (1e-12, "ps"),
+    )
+    return f"{value / size:.9g} {unit}"
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")

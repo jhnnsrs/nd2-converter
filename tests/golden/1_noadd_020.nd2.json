@@ -84,7 +84,7 @@
     {
      "name": "mCherry",
      "emission_nm": 594.0,
-     "excitation_nm": null,
+     "excitation_nm": 594.0,
      "exposure_ms": 300.0,
      "pinhole_um": null
     }

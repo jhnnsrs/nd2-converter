@@ -11,7 +11,8 @@ Two sources, kept apart:
   experimental, so everything read from it is best-effort and degrades to absent: the
   camera's name, exposure and binning, the objective's order code, the filter path (the
   laser lines and the detection band), and a point scanner's PMT voltages and laser
-  powers. Each picture plane names the sample setting it was taken with
+  powers. What NIS says in prose alone (the light source, the filter turrets) is read by
+  `nd2_text`. Each picture plane names the sample setting it was taken with
   (``PlaneNew/<i>/SampleIndex``); a widefield file has one setting per channel, an A1 one
   for all.
 
@@ -31,11 +32,13 @@ import math
 import re
 import warnings
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 from mikro.api.schema import ObjectiveImmersion
+
+from nd2_text import PlaneText, read_plane
 
 logger = logging.getLogger(__name__)
 
@@ -167,6 +170,7 @@ class NikonChannel:
     emission_band: tuple[float, float] | None = None
     camera: NikonCamera | None = None
     detector: NikonDetector | None = None
+    text: PlaneText = field(default_factory=PlaneText)
 
     @property
     def transmitted(self) -> bool:
@@ -312,15 +316,25 @@ _EXPOSURE = re.compile(r"\bExposure:\s*([\d.]+)\s*(us|µs|ms|s)\b")
 _IN_MS = {"us": 1e-3, "µs": 1e-3, "ms": 1.0, "s": 1e3}
 
 
-def stated_exposures(f: Any) -> list[float | None]:
-    """The exposure NIS's text info states for each picture plane, in ms."""
-    description = str((f.text_info or {}).get("description", ""))
-    parts = re.split(r"Plane #\d+:", description)
-    found: list[float | None] = []
-    for part in parts[1:] or parts:
-        match = _EXPOSURE.search(part)
-        found.append(float(match[1]) * _IN_MS[match[2]] if match else None)
-    return found
+def plane_texts(f: Any) -> list[str]:
+    """What NIS's text info says of each picture plane."""
+    parts = re.split(r"Plane #\d+:", str((f.text_info or {}).get("description", "")))
+    return parts[1:] or parts
+
+
+def _stated_exposure(text: str) -> float | None:
+    """The exposure a plane's text states, in ms."""
+    match = _EXPOSURE.search(text)
+    return float(match[1]) * _IN_MS[match[2]] if match else None
+
+
+def _per_channel(stated: Sequence[Any], count: int) -> list[Any]:
+    """One entry per channel; none where there is another number of planes, since which plane
+    is whose is not said. That does not matter where all say the same."""
+    if len(stated) == count:
+        return list(stated)
+    first = stated[0] if stated else None
+    return [first] * count if all(each == first for each in stated) else []
 
 
 def _camera(setting: Any, stated_ms: float | None = None) -> NikonCamera | None:
@@ -389,11 +403,10 @@ def read_channels(f: Any, tree: Mapping[str, Any] | None = None) -> list[NikonCh
     planes = _items(_get(tree, "PicturePlanes", "PlaneNew"))
     settings = _items(_get(tree, "PicturePlanes", "SampleSetting"))
 
-    stated = stated_exposures(f)
     count = len(f.metadata.channels or [])
-    if len(stated) != count:
-        # Which plane is whose is not said, which does not matter where all say the same.
-        stated = stated[:1] * count if len(set(stated)) == 1 else []
+    prose = plane_texts(f)
+    stated = _per_channel([_stated_exposure(text) for text in prose], count)
+    texts = _per_channel([read_plane(text) for text in prose], count)
 
     channels: list[NikonChannel] = []
     for index, meta in enumerate(f.metadata.channels or []):
@@ -438,6 +451,7 @@ def read_channels(f: Any, tree: Mapping[str, Any] | None = None) -> list[NikonCh
                 emission_band=band,
                 camera=camera,
                 detector=detector,
+                text=texts[index] if texts else PlaneText(),
             )
         )
     return channels
@@ -740,14 +754,9 @@ def image_record(
     position: Position,
     rgb_channel: int | None = None,
 ) -> str:
-    """The JSON the image anchor's metadata blob takes: NIS's own record of the run.
-
-    ``OmeMetadataInput`` is the only document slot an anchor has, and it takes any JSON
-    string. What goes in here is not OME, and says so under ``format``: nd2's typed
-    metadata, the experiment's loops, the attributes and NIS's text info, verbatim.
-    """
+    """NIS's own record of the run, as the JSON the image anchor's acquisition metadata
+    takes: nd2's typed metadata, the experiment's loops, the attributes and the text info."""
     record = {
-        "format": "nikon-nd2",
         "source_file": file_name,
         "source_file_id": file_id,
         "position_index": position.index,

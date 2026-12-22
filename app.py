@@ -50,6 +50,7 @@ import xarray as xr
 from arkitekt import App, DescriptorOperator, Requires, Task, run
 from mikro import Mikro, build_pyramid, canonical, scales_from, space_3d
 from mikro.api.schema import (
+    AcquisitionMetadataInput,
     AcquisitionWindowInput,
     ArrayDataset,
     AxisAnchorInput,
@@ -59,7 +60,7 @@ from mikro.api.schema import (
     CoordinateAnchorInput,
     File,
     LabelInput,
-    OmeMetadataInput,
+    LightPathInput,
     OptikitStateInput,
     PlacementValidity,
     PreferredView,
@@ -81,6 +82,7 @@ from mikro.inputs.render import (
 from mikro.pyramid import axes_for
 
 from converter_metadata import device, devices, setting
+from light_path import image_path
 from logos import declare_logos, logo_of
 from nd2_instruments import NikonAcquisition, acquisition_of
 from nd2_metadata import (
@@ -552,6 +554,17 @@ def utc(stamp: np.datetime64) -> datetime.datetime:
     return stamp.astype("datetime64[us]").item().replace(tzinfo=datetime.UTC)
 
 
+def stage_position(position: Position, centre: StageCentre | None) -> StageStateInput | None:
+    """Where the stage was, as far as the file says: the focus is recorded even where the
+    stage is not, and x and y then stay unstated rather than 0."""
+    focus = f"{position.focus_um:.12g} um" if position.focus_um is not None else None
+    if centre is not None:
+        return StageStateInput(
+            x=f"{centre.stage_x:.12g} um", y=f"{centre.stage_y:.12g} um", z=focus
+        )
+    return StageStateInput(z=focus) if focus is not None else None
+
+
 def series_optikit(
     file: File,
     acquisition: NikonAcquisition,
@@ -562,20 +575,11 @@ def series_optikit(
     data: xr.DataArray,
     descending_z: bool,
     scale_note: str | None,
+    path: LightPathInput | None = None,
 ) -> OptikitStateInput | None:
     """The hardware state of the whole image: the instrument's devices
-    (`nd2_instruments`), the run itself, and the stage."""
-    focus = f"{position.focus_um:.12g} um" if position.focus_um is not None else None
-    stage = None
-    if centre is not None:
-        stage = StageStateInput(
-            x=f"{centre.stage_x:.12g} um", y=f"{centre.stage_y:.12g} um", z=focus
-        )
-    elif focus is not None:
-        # The focus is recorded even where the stage is not: state what is known, and
-        # leave x and y unstated rather than at 0.
-        stage = StageStateInput(z=focus)
-
+    (`nd2_instruments`) and the run itself. ``path`` only where no channel has a light path
+    of its own."""
     state_devices = devices(
         *acquisition.devices(),
         # The run itself. The only home the source file's identity has, so `source-file`
@@ -619,9 +623,9 @@ def series_optikit(
         ),
     )
 
-    if stage is None and not state_devices:
+    if path is None and not state_devices:
         return None
-    return OptikitStateInput(stage=stage, devices=state_devices)
+    return OptikitStateInput(light_path=path, devices=state_devices)
 
 
 def channel_label(channel: NikonChannel | None, index: int, implicit_rgb: bool) -> str:
@@ -767,17 +771,17 @@ def channel_specs(
 def channel_anchors(
     specs: Sequence[ChannelSpec],
     acquisition: NikonAcquisition,
-    resolution: Sequence[int] | None = None,
+    position: StageStateInput | None = None,
 ) -> list[CoordinateAnchorInput]:
-    """One anchor per channel: its contrast window, its identity, its microscope state —
-    naming the instrument laid out the way the one that recorded it is built."""
+    """One anchor per channel: its contrast window, its identity, and its microscope state,
+    with what its light went through."""
     return [
         CoordinateAnchorInput(
             axis_anchors=(AxisAnchorInput(axis="c", value=spec.index),),
             value_histogram=spec.histogram,
             label=LabelInput(label=spec.label),
             microscope=(
-                acquisition.channel_microscope(spec.nikon, resolution)
+                acquisition.channel_microscope(spec.nikon, position)
                 if spec.nikon is not None
                 else None
             ),
@@ -1374,13 +1378,18 @@ def convert_point(
     if rgb_channel is not None:
         series_identifier += f":C{rgb_channel}"
 
+    stage = stage_position(position, centre)
+    per_channel = channel_anchors(specs, acquisition, stage)
+    lit = any(anchor.microscope and anchor.microscope.light_path for anchor in per_channel)
+
     image_anchor = CoordinateAnchorInput(
         axis_anchors=(),
         acquisition_window=whole_window,
-        ome_metadata=OmeMetadataInput(
+        acquisition_metadata=AcquisitionMetadataInput(
+            format="nikon-nd2",
             metadata_string=image_record(
                 context.f, file.name, str(file.id), position, rgb_channel
-            )
+            ),
         ),
         microscope=series_optikit(
             file,
@@ -1392,6 +1401,7 @@ def convert_point(
             data,
             context.descending_z,
             scale_note,
+            None if lit else image_path(acquisition.scope, stage),
         ),
     )
 
@@ -1406,11 +1416,7 @@ def convert_point(
             # No label on the image anchor: a label names a channel, and the image's name
             # is the dataset's.
             image_anchor,
-            *channel_anchors(
-                specs,
-                acquisition,
-                (data.sizes["x"], data.sizes["y"]),
-            ),
+            *per_channel,
             # When each timepoint was taken: intervals a nominal period cannot state.
             *(
                 CoordinateAnchorInput(
