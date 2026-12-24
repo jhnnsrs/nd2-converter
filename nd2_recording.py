@@ -29,8 +29,8 @@ from mikro.api.schema import (
     HoldInput,
     HoldRole,
     KnownBy,
-    LightPathInstrumentInput,
     ReadInput,
+    RecordedWithInput,
     RoutineInput,
     SumValueInput,
 )
@@ -55,7 +55,6 @@ from recorded import (
     combine,
     constant,
     grouped,
-    instrument,
     kinds_of,
     listed,
     merged,
@@ -80,7 +79,7 @@ SAME_FOCUS = 1e-4
 class Recorded:
     """What `create_array_dataset` takes of how a dataset came to be."""
 
-    recorded_with: LightPathInstrumentInput | None = None
+    recorded_with: RecordedWithInput | None = None
     recording: Block | None = None
     started_at: datetime.datetime | None = None
     stated: tuple[ClaimInput, ...] | None = None
@@ -308,7 +307,7 @@ def recorded(
     if path is None:
         plain = acquisition.image_light()
         path, around_all = plain.path, merged([plain.set, around_all])
-        if len(path.elements) == 1 and not (around_all["stage"] or frames.axes):
+        if set(kinds_of(path)) == {"stage", "sample"} and not (around_all["stage"] or frames.axes):
             return Recorded(started_at=frames.started_at, stated=stated)
 
     groups, order = _grouping(channels, acquisition)
@@ -368,7 +367,7 @@ def recorded(
         recording = _stimulated(recording, frames.stimulated, stimulation, kinds)
     if (lock := acquisition.scope.focus_lock) is not None and "stage" in kinds:
         recording = _locked(recording, lock, "z" in frames.axes, frames.started_at is not None)
-    return Recorded(instrument(path), recording, frames.started_at, stated)
+    return Recorded(path, recording, frames.started_at, stated)
 
 
 def _picture(lines: Block, around_all: Set, kinds: Mapping[str, str]) -> Block:
@@ -451,7 +450,7 @@ def _read(
     part = light.detector if light else None
     own: Set = {part: light.set[part]} if light and part else {}
     exposure = channel.camera.exposure_ms if channel and channel.camera else None
-    camera = part is not None and kinds[part] == "CCD"
+    camera = part is not None and kinds[part] == "CAMERA"
     return ReadInput(
         part=part,
         gives=gives,

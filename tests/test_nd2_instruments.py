@@ -62,8 +62,7 @@ def a1_channel(**kw):
 
 
 def light(channel, **scope):
-    """The channel's light: its elements by id, those in a changer included, how each was set,
-    and its hops by role."""
+    """The channel's light: its elements by id, how each was set, and its hops by role."""
     values = {"modalities": channel.modalities, **OBJECTIVE, **scope}
     [made] = I.acquisition_of(NikonScope(**values)).lights([channel])
     path = made.path
@@ -72,10 +71,6 @@ def light(channel, **scope):
         for role in edge.roles:
             hops.setdefault(role.value, []).append((edge.source, edge.target))
     elements = {element.id: element for element in path.elements}
-    for element in path.elements:
-        for slot in getattr(element, "slots", None) or ():
-            if slot.holds:
-                elements[slot.holds.id] = slot.holds
     return elements, made.set, hops
 
 
@@ -104,7 +99,7 @@ def test_the_flags_pick_the_model(flags, key):
 def test_an_a1_channel_is_scanned_pinholed_and_detected():
     elements, set_, hops = light(a1_channel(), zoom=2.5)
     assert stations(hops["EMISSION"]) == [
-        "stage",
+        "sample",
         "objective",
         "scanner",
         "pinhole",
@@ -129,7 +124,7 @@ def test_a_non_descanned_detector_takes_the_light_off_the_objective():
         )
     )
     assert stations(hops["EMISSION"]) == [
-        "stage",
+        "sample",
         "objective",
         "ch2-band",
         "ch2",
@@ -142,7 +137,7 @@ def test_a_transmitted_a1_channel_ends_behind_the_sample():
     )
     _, _, hops = light(channel)
     assert set(hops) == {"ILLUMINATION"}
-    assert ("stage", "transmitted-detector") in hops["ILLUMINATION"]
+    assert ("sample", "transmitted-detector") in hops["ILLUMINATION"]
 
 
 def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
@@ -166,10 +161,10 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
         "disk",
         "turret1",
         "objective",
-        "stage",
+        "sample",
     ]
     assert stations(hops["EMISSION"]) == [
-        "stage",
+        "sample",
         "objective",
         "turret1",
         "disk",
@@ -183,10 +178,10 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
     assert (elements["modulator-594"].label, elements["modulator-594"].subkind) == (None, None)
     [slot] = elements["csu-dm"].slots
     assert (slot.name, slot.holds) == ("2", None)
-    assert elements["csu-ba"].slots[0].holds.label == "Texas Red HYQ (Em)"
+    assert elements[elements["csu-ba"].slots[0].holds].label == "Texas Red HYQ (Em)"
     # The slot is known, what stood in it is not.
     assert set_["turret1"]["slot"].text == "1"
-    assert elements["turret1"].slots[0].holds.kind == "CUSTOM"
+    assert elements[elements["turret1"].slots[0].holds].kind == "CUSTOM"
     assert elements["camera"].identifiers[0].value == "Flash4.0, SN:101412"
     assert set_["camera"]["binning"].number == 2
 
@@ -206,7 +201,7 @@ def test_a_widefield_channel_is_lit_by_the_source_that_was_open():
     assert [e.label for e in elements.values() if e.kind in ("LAMP", "LASER")] == [
         "Sola"
     ]
-    assert stations(hops["EXCITATION"]) == ["lamp", "turret-lo", "objective", "stage"]
+    assert stations(hops["EXCITATION"]) == ["lamp", "turret-lo", "objective", "sample"]
     block = elements["turret-lo-4"]
     assert (block.label, block.identifiers[0].value) == (
         "96375 - mCherry-C (mCherry)",
@@ -234,7 +229,7 @@ def test_a_brightfield_channel_is_lit_from_behind():
         text=read_plane("Nikon Ti2, Shutter(DIA LED): Active"),
     )
     _, _, hops = light(channel, camera=NikonCamera(name="Kinetix"))
-    assert stations(hops["ILLUMINATION"]) == ["lamp", "stage", "objective", "camera"]
+    assert stations(hops["ILLUMINATION"]) == ["lamp", "sample", "objective", "camera"]
     # An epi source left on is no light of it.
     channel = NikonChannel(
         0,
@@ -300,7 +295,7 @@ def test_light_from_behind_crosses_the_polarizer_and_the_condenser():
     )
     elements, set_, hops = light(camera_channel(said, "brightfield"))
     way = stations(hops["ILLUMINATION"])
-    assert way[:4] == ["lamp", "polarizer", "condenser", "stage"]
+    assert way[:4] == ["lamp", "polarizer", "condenser", "sample"]
     assert elements["condenser"].slots[0].holds is None
     # A lamp with a setting that is no power would not be said to have been on.
     assert set_["lamp"]["stated"]["iris"].value.number == 3.0 and len(set_["lamp"]) == 1

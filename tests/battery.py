@@ -109,13 +109,8 @@ class _Client:
 
 
 def _elements(image: Facts) -> dict[str, Facts]:
-    """The parts of the image's light path, those in a changer included, each with what it was sold as."""
-    found, waiting = {}, list((image["with"].get("light_path") or {}).get("elements", []))
-    while waiting:
-        element = waiting.pop(0)
-        found[element["id"]] = {**element, **(element.get("nominal") or {})}
-        waiting += [slot["holds"] for slot in element.get("slots") or () if slot.get("holds")]
-    return found
+    """The parts of what the image was recorded with, each with what it was sold as."""
+    return {one["id"]: {**one, **(one.get("nominal") or {})} for one in image["with"].get("elements") or ()}
 
 
 def _reads(block: Facts, around: tuple[Facts, ...] = ()) -> Iterator[tuple[Facts, tuple[Facts, ...]]]:
@@ -167,7 +162,7 @@ def _claim(image: Facts, name: str) -> Facts | None:
 def _channel(image: Facts, anchor: Facts, index: int) -> Facts:
     elements = _elements(image)
     read, settings = _made(image, index)
-    edges = (image["with"].get("light_path") or {}).get("edges") or ()
+    edges = image["with"].get("edges") or ()
     depleting = {edge["source"] for edge in edges if "DEPLETION" in (edge.get("roles") or ())}
     met, more = set[str](), {read.get("part")}
     while more:  # what light on its way to the detector can have come through
@@ -188,7 +183,7 @@ def _channel(image: Facts, anchor: Facts, index: int) -> Facts:
     if bands:
         low, high = (quantity(_value(bands[0].get(end), index), NM) for end in ("band_min", "band_max"))
         emission = None if low is None or high is None else float(f"{(low + high) / 2:.10g}")
-    camera = elements.get(read.get("part") or "", {}).get("kind") == "CCD"
+    camera = elements.get(read.get("part") or "", {}).get("kind") == "CAMERA"
     return {
         "name": (anchor.get("label") or {}).get("label"),
         "emission_nm": emission,

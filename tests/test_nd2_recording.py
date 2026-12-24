@@ -268,7 +268,7 @@ def test_a_stimulation_ran_beside_the_pictures():
     assert pulse.duration.quantity.to_pint_string() == "200 ms"
     assert pulse.settings[0].named[0].value.text == "Grid"
     # It is a part of the instrument, and none of the pictures' light.
-    assert "dmd" in [e.id for e in how.recorded_with.light_path.elements]
+    assert "dmd" in [e.id for e in how.recorded_with.elements]
     assert "dmd" not in [s.part for s in run.settings]
     # Without a part to name, or of one point among several, nothing is said.
     assert recorded([channel], frames, {"T": 3}).recording.kind == "HOLD"

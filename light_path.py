@@ -10,37 +10,33 @@ from __future__ import annotations
 import re
 
 from mikro.api.schema import (
+    BeamSplitterInput,
+    CameraInput,
     CameraNominalInput,
-    ChangerSlotInput,
     ClaimInput,
     ClaimKind,
     ConstantValueInput,
+    CustomInput,
+    DetectorInput,
+    FilterInput,
     FilterNominalInput,
     KnownBy,
+    LampInput,
+    LaserInput,
+    LensInput,
     LensNominalInput,
     LightRole,
+    MirrorInput,
+    ModulatorInput,
     ObjectiveImmersion,
+    ObjectiveInput,
     ObjectiveNominalInput,
     PartIdentifierInput,
     PartScope,
-    PathBeamSplitterInput,
-    PathCameraInput,
-    PathChangerInput,
-    PathCustomInput,
-    PathDetectorInput,
     PathElementSubkind,
-    PathFilterInput,
-    PathLampInput,
-    PathLaserInput,
-    PathLensInput,
-    PathMirrorInput,
-    PathModulatorInput,
-    PathObjectiveInput,
-    PathPinholeInput,
-    PathPolarizerInput,
-    PathSampleInput,
-    PathScannerInput,
-    PathStageInput,
+    PinholeInput,
+    PolarizerInput,
+    ScannerInput,
     SourceNominalInput,
     SpectrumInput,
 )
@@ -99,17 +95,13 @@ def excitation_of(channel: NikonChannel) -> float | None:
 # ---- What every path has ----
 
 
-def _stage(path: PathBuilder) -> str:
-    return path.add(PathStageInput(id="stage", holds=PathSampleInput(id="sample")))
-
-
 def _objective(path: PathBuilder, scope: NikonScope) -> str | None:
     if not (scope.objective_name or scope.numerical_aperture or scope.magnification):
         return None
     code = scope.objective_code or ""
     immersion = scope.immersion
     return path.add(
-        PathObjectiveInput(
+        ObjectiveInput(
             id="objective",
             label=scope.objective_name,
             identifiers=tuple(identifier(PartScope.PRODUCT, code))
@@ -143,7 +135,7 @@ def stand(scope: NikonScope) -> list[PartIdentifierInput]:
 def image_light(scope: NikonScope) -> Light:
     """What holds for the whole image, where no channel says more."""
     path = PathBuilder()
-    path.way([_stage(path), _objective(path, scope)], medium=_medium(scope))
+    path.way([path.sample(), _objective(path, scope)], medium=_medium(scope))
     return path.light(identifiers=stand(scope))
 
 
@@ -187,7 +179,7 @@ def _source(path: PathBuilder, source: LightSource) -> list[str]:
             known_by=KnownBy.INFERRED,
             reason=f"NIS-Elements writes a voltage of {voltage:g}, on a scale to 100",
         )
-    kind = PathLaserInput if source.laser else PathLampInput
+    kind = LaserInput if source.laser else LampInput
     nominal = filled(
         {
             "wavelength": nm(wavelength) if wavelength else None,
@@ -218,7 +210,7 @@ def _source(path: PathBuilder, source: LightSource) -> list[str]:
     if dimmed:
         beam.append(
             path.add(
-                PathModulatorInput(
+                ModulatorInput(
                     id=f"{slug(source.modulator or 'modulator')}{line}",
                     label=source.modulator,
                     subkind=PathElementSubkind.AOM if source.modulator == "AOTF" else None,
@@ -234,15 +226,15 @@ def _changer(path: PathBuilder, slot: FilterSlot) -> str:
     name = slug(slot.name)
     held = None
     if not slot.empty and not slot.label:  # the user gave what stood there no name
-        held = PathCustomInput(
+        held = CustomInput(
             id=f"{name}-{slug(slot.slot)}", label="not named", custom_kind="unknown"
         )
     elif slot.name == "Condenser" and not slot.empty:  # a phase ring, a prism, a stop
-        held = PathCustomInput(
+        held = CustomInput(
             id=f"{name}-{slug(slot.slot)}", label=slot.label, custom_kind="condenser module"
         )
     elif not slot.empty:
-        kind = PathBeamSplitterInput if slot.place == "dichroic" else PathFilterInput
+        kind = BeamSplitterInput if slot.place == "dichroic" else FilterInput
         number = _BLOCK_CODE.match(slot.label or "")
         held = kind(
             id=f"{name}-{slug(slot.slot)}",
@@ -253,14 +245,8 @@ def _changer(path: PathBuilder, slot: FilterSlot) -> str:
             else None,
             **_banded(slot),
         )
-    return path.add(
-        PathChangerInput(
-            id=name,
-            label=slot.title,
-            behaviour="nikon/filter-changer",
-            slots=(ChangerSlotInput(name=slot.slot, holds=held),),
-        ),
-        slot=word(slot.slot),
+    return path.changer(
+        name, slot.slot, held, label=slot.title, behaviour="nikon/filter-changer"
     )
 
 
@@ -284,7 +270,7 @@ def _turrets(path: PathBuilder, channel: NikonChannel) -> tuple[list[str], list[
     slots = [slot for slot in channel.text.filters if slot.place == "turret"]
     turrets = [_changer(path, slot) for slot in slots]
     if not slots and channel.filter_name:
-        only = path.add(PathFilterInput(id="filter", label=channel.filter_name))
+        only = path.add(FilterInput(id="filter", label=channel.filter_name))
         return [only], [only]
     filled = [t for t, slot in zip(turrets, slots, strict=True) if not slot.empty]
     named = [
@@ -310,7 +296,7 @@ def _camera(
     pixel_um = camera.pixel_um if camera else None
     nominal = filled({"pixel_size": um(pixel_um)}, camera_sheet(name, pixel_um))
     return path.add(
-        PathCameraInput(
+        CameraInput(
             id="camera",
             label=name,
             # Every maker counts for itself: the name goes with the number.
@@ -338,7 +324,7 @@ def _relay(path: PathBuilder, scope: NikonScope, camera: NikonCamera | None) -> 
     if not scope.zoom or scope.zoom == 1 or odd_zoom(camera):
         return None
     return path.add(
-        PathLensInput(
+        LensInput(
             id="relay-lens",
             label="Camera zoom",
             nominal=LensNominalInput(magnification=scope.zoom),
@@ -352,7 +338,7 @@ def _tirf(path: PathBuilder, channel: NikonChannel) -> str | None:
     if position is None or channel.transmitted:
         return None
     return path.add(
-        PathMirrorInput(id="tirf-mirror", label="TIRF mirror"), named={"Position": position}
+        MirrorInput(id="tirf-mirror", label="TIRF mirror"), named={"Position": position}
     )
 
 
@@ -360,7 +346,7 @@ def _condenser(path: PathBuilder, channel: NikonChannel) -> list[str]:
     """What light from behind crosses on its way to the sample."""
     out = []
     if channel.text.polarizer:
-        out.append(path.add(PathPolarizerInput(id="polarizer", label="Polarizer")))
+        out.append(path.add(PolarizerInput(id="polarizer", label="Polarizer")))
     if channel.text.condenser:
         out.append(_changer(path, channel.text.condenser))
     return out
@@ -371,7 +357,7 @@ def _disk(path: PathBuilder, channel: NikonChannel) -> str | None:
     if label is None:
         return None
     return path.add(
-        PathPinholeInput(id="disk", label=label, behaviour=f"nikon/{slug(label)}"),
+        PinholeInput(id="disk", label=label, behaviour=f"nikon/{slug(label)}"),
         diameter=um(channel.pinhole_um),
         named={
             "RPM": channel.text.disk_rpm,
@@ -398,12 +384,12 @@ def camera_light(
     relay = _relay(path, scope, camera) if sensor else None
     if not path.elements:
         return None
-    stage = _stage(path)
+    sample = path.sample()
 
     if channel.transmitted:
         below = _condenser(path, channel)
         for source in sources:
-            path.way([*source, *below, stage], ILLUMINATION)
+            path.way([*source, *below, sample], ILLUMINATION)
     else:
         way = [
             *_changers(path, channel, "excitation"),
@@ -412,14 +398,14 @@ def camera_light(
             mirror,
             *reversed(exciting),
             objective,
-            stage,
+            sample,
         ]
         for source in sources or [[]]:
             path.way([*source, *way], EXCITATION, medium=medium)
 
     path.way(
         [
-            stage,
+            sample,
             objective,
             *turrets,
             disk,
@@ -441,7 +427,7 @@ def _scanner(path: PathBuilder, channel: NikonChannel, scope: NikonScope) -> str
     """The scan head, which NIS calls the camera: its exposure is the time a frame took."""
     frame = channel.camera.exposure_ms if channel.camera else None
     return path.add(
-        PathScannerInput(id="scanner", label=scope.camera.name if scope.camera else None),
+        ScannerInput(id="scanner", label=scope.camera.name if scope.camera else None),
         zoom=scope.zoom,
         bidirectional=channel.text.scan.bidirectional,
         named={
@@ -468,24 +454,24 @@ def scanned_light(channel: NikonChannel, scope: NikonScope) -> Light:
     scanner = _scanner(path, channel, scope)
     dichroic = channel.text.dichroic
     splitter = dichroic and path.add(
-        PathBeamSplitterInput(id="first-dichroic", label=dichroic)
+        BeamSplitterInput(id="first-dichroic", label=dichroic)
     )
-    stage = _stage(path)
+    sample = path.sample()
     for source in sources:
         path.way(
-            [*source, splitter, scanner, *reversed(turrets), objective, stage],
+            [*source, splitter, scanner, *reversed(turrets), objective, sample],
             role,
             medium=medium,
         )
 
-    back: list[str | None] = [stage]
+    back: list[str | None] = [sample]
     if not channel.transmitted:
         back += [objective, *turrets]
     if descanned:
         back += [scanner, splitter]
         if channel.pinhole_um:
             back.append(
-                path.add(PathPinholeInput(id="pinhole"), diameter=um(channel.pinhole_um))
+                path.add(PinholeInput(id="pinhole"), diameter=um(channel.pinhole_um))
             )
     detector = channel.detector
     name = _detector_name(channel)
@@ -494,14 +480,14 @@ def scanned_light(channel: NikonChannel, scope: NikonScope) -> Light:
         low, high = band or (None, None)
         back.append(
             path.add(
-                PathFilterInput(id=f"{name}-band", label=channel.filter_name),
+                FilterInput(id=f"{name}-band", label=channel.filter_name),
                 band_min=nm(low),
                 band_max=nm(high),
             )
         )
     model = next((m for m in ("gaasp", "pmt") if m in flags), None)
     path.add(
-        PathDetectorInput(
+        DetectorInput(
             id=name,
             label=detector.name if detector else None,
             behaviour=f"nikon/{model}" if model else None,
@@ -526,10 +512,10 @@ def stimulation_light(scope: NikonScope) -> Light | None:
     device, pattern = scope.pattern
     path = PathBuilder()
     dmd = path.add(
-        PathModulatorInput(id="dmd", label=device, subkind=PathElementSubkind.DMD),
+        ModulatorInput(id="dmd", label=device, subkind=PathElementSubkind.DMD),
         named={"Pattern": word(pattern)},
     )
-    path.way([dmd, _objective(path, scope), _stage(path)], MANIPULATION, medium=_medium(scope))
+    path.way([dmd, _objective(path, scope), path.sample()], MANIPULATION, medium=_medium(scope))
     return path.light(identifiers=stand(scope))
 
 
