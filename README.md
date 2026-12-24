@@ -87,6 +87,10 @@ NIS keeps part of this in prose alone, which `nd2_text.py` reads:
 - **The camera** has its settings under NIS's names, the temperature it had, and the size of
   its pixel. Not that of a DS-Qi2, which NIS writes with the zoom already in it. Not how many
   pixels either: NIS counts those of the readout format.
+- **From data sheets** come a few things the parts are sold as (`datasheets.py`): how many pixels
+  a camera has and how large a DS-Qi2's are, the working distance of an objective, what a Sola
+  is. They are marked `ASSUMED`, with the document as the reason, and only fill what the file
+  leaves open. A name that fits several models ("Kinetix", "Andor Zyla") gets nothing.
 - **Between them** stand the TIRF mirror, a zoom lens before the camera, and for light from
   behind the polarizer and the condenser, where the file has them.
 - **Filter turrets and wheels** are changers: the slot each stood at, and the filter in it

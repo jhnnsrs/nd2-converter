@@ -2,7 +2,7 @@
 
 Only what the file states becomes an element. A modality flag states one too: a channel
 flagged ``spinningDiskConfocal`` went through a spinning disk, wherever its pinhole size
-was not recorded.
+was not recorded. What such a part is sold as may be from its data sheet (`datasheets`).
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from mikro.api.schema import (
     SpectrumInput,
 )
 
+from datasheets import camera_sheet, filled, lamp_sheet, objective_sheet
 from nd2_metadata import NikonCamera, NikonChannel, NikonScope, nm, odd_zoom, um
 from nd2_text import FilterSlot, LightSource, is_quantity
 from recorded import Light, PathBuilder, Value, constant, identifier, slug, word
@@ -115,9 +116,14 @@ def _objective(path: PathBuilder, scope: NikonScope) -> str | None:
             if _OBJECTIVE_CODE.fullmatch(code)
             else None,
             nominal=ObjectiveNominalInput(
-                magnification=scope.magnification,
-                numerical_aperture=scope.numerical_aperture,
-                immersion=immersion.value if immersion else None,
+                **filled(
+                    {
+                        "magnification": scope.magnification,
+                        "numerical_aperture": scope.numerical_aperture,
+                        "immersion": immersion.value if immersion else None,
+                    },
+                    objective_sheet(scope.objective_name, scope.numerical_aperture),
+                )
             ),
         )
     )
@@ -182,13 +188,21 @@ def _source(path: PathBuilder, source: LightSource) -> list[str]:
             reason=f"NIS-Elements writes a voltage of {voltage:g}, on a scale to 100",
         )
     kind = PathLaserInput if source.laser else PathLampInput
+    nominal = filled(
+        {
+            "wavelength": nm(wavelength) if wavelength else None,
+            # The stand's own LED says so itself.
+            "lamp_type": "led" if source.name == "DIA LED" else None,
+        },
+        None if source.laser else lamp_sheet(source.name),
+    )
     beam = [
         path.add(
             kind(
                 id=f"{name}{line}",
                 # Some engines are called what dims them.
                 label=None if (source.name or "AOTF").startswith("AOTF") else source.name,
-                nominal=SourceNominalInput(wavelength=nm(wavelength)) if wavelength else None,
+                nominal=SourceNominalInput(**nominal) if nominal else None,
             ),
             intensity=intensity,
             # On no scale NIS says: what it states, not a share of anything.
@@ -293,6 +307,8 @@ def _camera(
         return None
     name = camera.name if camera else None
     binning = re.match(r"(\d+)x\1$", (camera.binning if camera else None) or "")
+    pixel_um = camera.pixel_um if camera else None
+    nominal = filled({"pixel_size": um(pixel_um)}, camera_sheet(name, pixel_um))
     return path.add(
         PathCameraInput(
             id="camera",
@@ -301,9 +317,7 @@ def _camera(
             identifiers=tuple(identifier(PartScope.UNIT, name)) or None
             if name and _CAMERA_SERIAL.search(name)
             else None,
-            nominal=CameraNominalInput(pixel_size=um(camera.pixel_um))
-            if camera and camera.pixel_um
-            else None,
+            nominal=CameraNominalInput(**nominal) if nominal else None,
         ),
         gain=gain,
         binning=int(binning[1]) if binning else None,
