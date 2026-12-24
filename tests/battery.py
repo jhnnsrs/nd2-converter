@@ -59,7 +59,9 @@ class _Dataset:
         self.intrinsic_system = SimpleNamespace(id=name, name=name)
 
     def lens(self, **window: Any) -> Any:
-        return SimpleNamespace(id=f"{self.name}{window}", dataset=self)
+        return SimpleNamespace(
+            id=f"{self.name}{window}", dataset=self, derive_identity=lambda **_: SimpleNamespace(source=self.name)
+        )
 
 
 def _dump(model: Any) -> Any:
@@ -89,6 +91,15 @@ class _Client:
             }
         )
         return _Dataset(name, data)
+
+    def create_derived_array_dataset(self, data: Any, key: str, derived_from: Any, anchors: Any, **more: Any) -> _Dataset:
+        """What was calculated has from its source how that was recorded, and where it is."""
+        [edge] = derived_from
+        source = next(image for image in self.images if image["name"] == edge.source)
+        made = self.create_array_dataset(data, f"{edge.source} › {key}", anchors, **more)
+        self.images[-1] |= {field: source[field] for field in ("with", "recording", "stated", "started_at")}
+        self.images[-1]["placed_as"] = source.get("placed_as", source["name"])
+        return made
 
     def create_scene(self, name: str = "", **_: Any) -> Any:
         return SimpleNamespace(id=name, name=name, world_coordinate_system=SimpleNamespace(id="w", name="w"))
@@ -246,7 +257,7 @@ def sent(action: Callable[..., Any], module: Any, path: Path, monkeypatch: Any, 
 
     file = SimpleNamespace(name=path.name, id="1", store=SimpleNamespace(download=download))
     action(file, client, SimpleNamespace(progress=lambda *_: None), snapshot=False)
-    return [_facts(image, placed.get(image["name"], {})) for image in client.images]
+    return [_facts(image, placed.get(image.get("placed_as", image["name"]), {})) for image in client.images]
 
 
 # --- what Bio-Formats reads ------------------------------------------------------------------
