@@ -18,7 +18,15 @@ import pytest
 import xarray as xr
 
 import app as M
-from nd2_metadata import Calibration, FrameTable, NikonChannel, NikonScope, Position, ZStack
+from nd2_metadata import (
+    Calibration,
+    FrameTable,
+    NikonChannel,
+    NikonScope,
+    Position,
+    ZStack,
+)
+
 
 class _RecordingMikro:
     """Stands in for the Mikro client: records every mutation the layer author makes."""
@@ -544,30 +552,6 @@ def test_a_stack_without_recorded_planes_has_no_bottom():
     assert M.stack_bottom(table(loops, z=[0.0, 0.0, 0.0]), None, stack) is None
 
 
-def stamps(*seconds):
-    return [np.datetime64("2026-10-08T16:00:00", "us") + np.timedelta64(int(s * 1e6), "us") for s in seconds]
-
-
-def test_a_points_window_runs_from_its_first_frame_to_its_last():
-    loops = [{"T": t, "P": p} for t in range(2) for p in range(2)]
-    frames = table(loops, times=stamps(0, 1, 10, 11))
-    window, per_t = M.frame_windows(frames, 1, 2)
-    assert (window.start.second, window.end.second) == (1, 11)
-    assert window.start.tzinfo is not None
-    assert [(t, w.start.second) for t, w in per_t] == [(0, 1), (1, 11)]
-
-
-def test_one_timepoint_states_no_timepoints():
-    frames = table([{"Z": 0}, {"Z": 1}], times=stamps(0, 1))
-    window, per_t = M.frame_windows(frames, None, 1)
-    assert window is not None and per_t == []
-
-
-def test_unstamped_frames_state_no_window():
-    window, per_t = M.frame_windows(table([{"T": 0}, {"T": 1}]), None, 2)
-    assert window is None and per_t == []
-
-
 # --- which points share a scene -------------------------------------------------------
 
 
@@ -687,23 +671,3 @@ def test_a_mosaic_is_planned_from_the_header():
     assert not M.planned_mosaic(header(30), long_grid, scope, calibration)
     # Nor without a calibration to size the fields by.
     assert not M.planned_mosaic(header(4), grid, scope, Calibration(None, None, None))
-
-
-def test_a_frame_table_selects_at_scale():
-    """96 wells × 500 timepoints × 3 planes: every point's windows in well under a second."""
-    import time
-
-    points, timepoints, planes = 96, 500, 3
-    t, p, z = np.meshgrid(np.arange(timepoints), np.arange(points), np.arange(planes), indexing="ij")
-    count = t.size
-    frames = FrameTable(
-        {"T": t.ravel(), "P": p.ravel(), "Z": z.ravel()},
-        np.datetime64("2026-01-01T00:00:00", "us") + np.arange(count).astype("timedelta64[s]"),
-        np.full(count, np.nan),
-    )
-    start = time.perf_counter()
-    for point in range(points):
-        whole, per_t = M.frame_windows(frames, point, timepoints)
-    elapsed = time.perf_counter() - start
-    assert len(per_t) == timepoints
-    assert elapsed < 5.0, f"{elapsed:.1f} s"

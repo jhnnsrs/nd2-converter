@@ -38,7 +38,7 @@ from typing import Any
 import numpy as np
 from mikro.api.schema import ObjectiveImmersion
 
-from nd2_text import PlaneText, read_plane
+from nd2_text import PlaneText, loop_order, read_plane
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +198,9 @@ class NikonScope:
     #: The union of every channel's modality flags.
     modalities: tuple[str, ...] = ()
     camera: NikonCamera | None = None
-    z_device: str | None = None
+    #: The axes the run went through, the slowest first ("T", "P", "C", "Z"), as far as NIS
+    #: says: the only word on whether the channels changed at every plane or every stack.
+    loops: tuple[str, ...] = ()
 
     @property
     def immersion(self) -> ObjectiveImmersion | None:
@@ -478,11 +480,6 @@ def read_scope(f: Any, tree: Mapping[str, Any] | None = None) -> NikonScope:
             if flag not in modalities:
                 modalities.append(flag)
 
-    z_device = None
-    for loop in f.experiment:
-        if loop.type == "ZStackLoop":
-            z_device = _text(loop.parameters.deviceName)
-
     def tuple_of(values: Any) -> tuple[float, ...] | None:
         return tuple(float(v) for v in values) if values else None
 
@@ -506,7 +503,7 @@ def read_scope(f: Any, tree: Mapping[str, Any] | None = None) -> NikonScope:
         software=_text(f.text_info.get("appVersion")),
         modalities=tuple(modalities),
         camera=_camera(setting) if setting is not None else None,
-        z_device=z_device,
+        loops=loop_order(str((f.text_info or {}).get("description", ""))),
     )
 
 
@@ -753,15 +750,18 @@ def image_record(
     file_id: str,
     position: Position,
     rgb_channel: int | None = None,
+    **notes: Any,
 ) -> str:
     """NIS's own record of the run, as the JSON the image anchor's acquisition metadata
-    takes: nd2's typed metadata, the experiment's loops, the attributes and the text info."""
+    takes: nd2's typed metadata, the experiment's loops, the attributes and the text info.
+    ``notes``: what the converter read besides, or had to assume."""
     record = {
         "source_file": file_name,
         "source_file_id": file_id,
         "position_index": position.index,
         "position_name": position.name,
         "rgb_channel": rgb_channel,
+        **{name: note for name, note in notes.items() if note is not None},
         "attributes": f.attributes,
         "text_info": f.text_info,
         "experiment": f.experiment,

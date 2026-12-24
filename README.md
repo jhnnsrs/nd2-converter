@@ -17,14 +17,7 @@ and reads the file with [nd2](https://pypi.org/project/nd2/):
 - **NIS-Elements' own metadata.** nd2's typed record of the run (attributes, text info,
   the experiment's loops, per-channel metadata) goes on the image anchor verbatim, as its
   acquisition metadata (`format: "nikon-nd2"`).
-  - The image anchor pins no axis, so it holds over the whole image. It carries the
-    stand, the camera's (or scan head's) model, format and orientation, and the acquisition
-    window, from the point's first frame to its last (UTC).
-  - A time series also states each timepoint's own window on its `{t: i}` anchor, so
-    irregular intervals survive. mikro derives the dataset's
-    `acquisitionStart`/`acquisitionEnd` from these windows.
-  - Each channel anchor gets its modality flags, its NIS colour, what it excited and
-    detected, and its [light path](#light-paths).
+  - What the microscope was and did is the dataset's [recording](#recordings).
   - `nd2_metadata.py` documents where each of these lives. The camera, filter and
     detector details come from nd2's *unstructured* metadata, which nd2 calls
     experimental, so they degrade to absent rather than fail.
@@ -34,12 +27,42 @@ and reads the file with [nd2](https://pypi.org/project/nd2/):
 - **Tuned pyramids.** `levels=0` (the default) halves until the coarsest level is
   ≤ 512 px.
 
-## Light paths
+## Recordings
 
-Each channel states what its light went through (`light_path.py`), and every hop what the
-light is there for: excitation, emission or illumination. Only what the file states is
-there. A stage position, the objective with its order code, and the camera with its serial
-number, exposure, binning and gain are in every path that has them.
+A dataset says once what it was recorded with and how, over all its axes:
+
+- **`recordedWith`** is the light path of all channels as one (`light_path.py`): the source,
+  the filters, the objective with its order code, the sample on the stage, and back to the
+  camera with its serial number, or to the pinhole, the band and the detector. Every hop says
+  what the light is there for: excitation, emission or illumination.
+- **`recording`** is what was done, as blocks in blocks (`nd2_recording.py`): loops over the
+  timepoints and planes, what was held meanwhile (slots, powers, gains, where the stage was),
+  and which detector read which channel for how long.
+- **`startedAt`** is the point's first frame stamp (UTC). Every other frame's is a `starts` of
+  its loop, in seconds from there.
+
+NIS lists what a run went through, the slowest first ("T(3) x XY(4) x λ(2) x Z(5)"), and says
+of a scan head whether its channels were a series. That is the order of the blocks:
+
+| NIS says | Blocks, from the outside in |
+|---|---|
+| `λ` before `Z` | timepoints, channels in turn, planes, one read of the picture |
+| `Z` before `λ` | timepoints and planes, channels in turn, one read of the picture |
+| no `λ` for several channels | the same, in an order that is not known |
+| Channel Series Mode: None | timepoints and planes, lines, pixels, detectors together |
+| Channel Series Mode: Line | timepoints and planes, lines, channels in turn, pixels, detector |
+
+- **Only what the file states is there.** An image NIS calculated (spectral unmixing) names no
+  camera, and gets none.
+- **All channels of a frame share its stamp**, so when each channel began within a frame, or
+  within a stack taken per channel, is not said.
+- **The focus** is what was read out per plane (`Z Coord [µm]`), so a drift shows. A stack
+  taken top-down is turned over, and its loop says that it ran the other way.
+- **A scan head's exposure** is the time a frame took: a setting of the scanner, not a read.
+- **Wavelengths** NIS states of a channel without a part that shows them are what the file
+  claims (`stated`).
+- **Not told apart:** a run set to skip a channel at some timepoints or planes. NIS writes
+  black pictures there, and the recording says they were read.
 
 NIS keeps part of this in prose alone, which `nd2_text.py` reads:
 
@@ -49,7 +72,7 @@ NIS keeps part of this in prose alone, which `nd2_text.py` reads:
   source left on is not its light.
 - **Filter turrets and wheels** are changers: the slot each stood at, and the filter in it
   where the user named it. A changer whose name does not say where in the light it stands
-  ("Filter2") is a device setting instead.
+  ("Filter2") is left to the acquisition metadata, which keeps the text verbatim.
 
 The channels' modality flags decide how the path is read (`nd2_instruments.py`). There is no
 system name to match, as there is in a LIF.
@@ -62,9 +85,9 @@ system name to match, as there is in a LIF.
 | `nikon.widefield` | camera, fluorescence, brightfield, DIC, phase | source → filters → objective → sample → objective → filters → camera |
 | `nikon.generic` | none | what the file names |
 
-The first matching row wins. The model rides on the image anchor's `microscope` device as
-`instrument-model`, `family` and `modalities`. The zoom and relay magnification of a camera
-system are settings too: they do not always agree with the pixel size NIS calibrated.
+The first matching row wins. The path's identifier is the stand, by its product name. The
+model, the zoom and the relay magnification of a camera system are in the acquisition metadata:
+the zoom does not always agree with the pixel size NIS calibrated.
 
 Only the files of the nd2 project's test set have been checked: Ti, Ti2, A1, spinning
 disk, DS-Fi3/Qi2 colour cameras, Flash4.0, Kinetix, Andor. SIM and TIRF are read from the
@@ -83,8 +106,7 @@ in its own pixel grid.
   records. That is the pixel → stage matrix where NIS calibrated one, else the camera
   matrix, which on most Nikon cameras is a 180° turn. Without this, a grid of fields
   would be mirrored. The degree or two of rotation left over cannot be expressed by a
-  scale-and-offset placement, so it is recorded on the image anchor's
-  `camera-orientation` device and not applied.
+  scale-and-offset placement, so it is recorded in the acquisition metadata and not applied.
 - **z**: a stack is placed at its lowest plane, from the per-plane `Z Coord [µm]` NIS
   recorded. The frame metadata's stage z is not used: it is constant over a stack, and
   is the bottom plane in some files and the home plane in others. A stack NIS acquired

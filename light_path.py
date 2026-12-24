@@ -10,18 +10,16 @@ from __future__ import annotations
 import re
 
 from mikro.api.schema import (
-    ApertureConfigInput,
-    ChannelSpectrumInput,
-    DetectorConfigInput,
-    FilterConfigInput,
-    LightPathInput,
+    ChangerSlotInput,
     LightRole,
     ObjectiveImmersion,
     ObjectiveNominalInput,
+    PartIdentifierInput,
     PartScope,
     PathBeamSplitterInput,
     PathCameraInput,
     PathChangerInput,
+    PathCustomInput,
     PathDetectorInput,
     PathFilterInput,
     PathLampInput,
@@ -31,17 +29,12 @@ from mikro.api.schema import (
     PathSampleInput,
     PathScannerInput,
     PathStageInput,
-    ScannerConfigInput,
-    SourceConfigInput,
     SourceNominalInput,
-    SpectrumInput,
-    StageConfigInput,
-    StageStateInput,
 )
 
-from converter_metadata import PathBuilder, identifier, slug
 from nd2_metadata import NikonCamera, NikonChannel, NikonScope, nm, um
 from nd2_text import FilterSlot, LightSource
+from recorded import Light, PathBuilder, identifier, slug, word
 
 EXCITATION, EMISSION, ILLUMINATION = (
     LightRole.EXCITATION,
@@ -68,47 +61,31 @@ _BLOCK_CODE = re.compile(r"(9\d{4}|MXR\d{5}) - ")
 _CAMERA_SERIAL = re.compile(r"\bSN:\s*\w+")
 
 
-def _band(channel: NikonChannel) -> SpectrumInput | None:
-    if channel.emission_band is None:
-        return None
-    low, high = channel.emission_band
-    return SpectrumInput(min=nm(low), max=nm(high))
+def lines_of(channel: NikonChannel) -> tuple[float, ...]:
+    """The lines the channel was excited with, as far as NIS lists them."""
+    if channel.excitation_lines:
+        return channel.excitation_lines
+    if channel.excitation_nm:
+        return (channel.excitation_nm,)
+    return tuple(s.wavelength_nm for s in channel.text.sources if s.wavelength_nm)
 
 
-def spectrum(channel: NikonChannel) -> ChannelSpectrumInput | None:
-    """What a fluorescence channel excited and detected."""
+def excitation_of(channel: NikonChannel) -> float | None:
+    """The wavelength a fluorescence channel was excited with; of several lines, the one NIS
+    says is its own."""
+    lines = lines_of(channel)
     if channel.transmitted:
         return None
-    lines = channel.excitation_lines
-    if not lines:
-        lines = (channel.excitation_nm,) if channel.excitation_nm else ()
-    if not lines:
-        lines = tuple(s.wavelength_nm for s in channel.text.sources if s.wavelength_nm)
-    excitation = lines[0] if len(lines) == 1 else None
-    if excitation is None and channel.excitation_nm in lines:
-        excitation = (
-            channel.excitation_nm
-        )  # of several lines, the one NIS says is its own
-    band = channel.emission_band
-    emission = sum(band) / 2 if band else channel.emission_nm
-    if excitation is None and emission is None:
-        return None
-    return ChannelSpectrumInput(
-        excitation=nm(excitation), emission=nm(emission), detection=_band(channel)
-    )
+    if len(lines) == 1:
+        return lines[0]
+    return channel.excitation_nm if channel.excitation_nm in lines else None
 
 
 # ---- What every path has ----
 
 
-def _stage(path: PathBuilder, position: StageStateInput | None) -> str:
-    return path.add(
-        PathStageInput(
-            id="stage",
-            config=StageConfigInput(position=position) if position else None,
-            holds=PathSampleInput(id="sample"),
-        )
-    )
+def _stage(path: PathBuilder) -> str:
+    return path.add(PathStageInput(id="stage", holds=PathSampleInput(id="sample")))
 
 
 def _objective(path: PathBuilder, scope: NikonScope) -> str | None:
@@ -139,16 +116,15 @@ def _medium(scope: NikonScope) -> str | None:
     return immersion.value.lower()
 
 
-def image_path(
-    scope: NikonScope, position: StageStateInput | None
-) -> LightPathInput | None:
+def stand(scope: NikonScope) -> list[PartIdentifierInput]:
+    return identifier(PartScope.PRODUCT, scope.microscope)
+
+
+def image_light(scope: NikonScope) -> Light:
     """What holds for the whole image, where no channel says more."""
     path = PathBuilder()
-    objective = _objective(path, scope)
-    if objective is None and position is None:
-        return None
-    path.way([_stage(path, position), objective], medium=_medium(scope))
-    return path.path()
+    path.way([_stage(path), _objective(path, scope)], medium=_medium(scope))
+    return path.light(identifiers=stand(scope))
 
 
 # ---- Sources and filters ----
@@ -181,10 +157,8 @@ def _source(path: PathBuilder, source: LightSource) -> str:
             nominal=SourceNominalInput(wavelength=nm(wavelength))
             if wavelength
             else None,
-            config=SourceConfigInput(intensity=round(min(intensity / 100, 1), 6))
-            if intensity
-            else None,
-        )
+        ),
+        intensity=round(min(intensity / 100, 1), 6) if intensity else None,
     )
 
 
@@ -192,9 +166,13 @@ def _changer(path: PathBuilder, slot: FilterSlot) -> str:
     """A turret or wheel, where it stood, and what it held there."""
     name = slug(slot.name)
     held = None
-    if slot.label and not slot.empty:
+    if not slot.empty and not slot.label:  # the user gave what stood there no name
+        held = PathCustomInput(
+            id=f"{name}-{slug(slot.slot)}", label="not named", custom_kind="unknown"
+        )
+    elif not slot.empty:
         kind = PathBeamSplitterInput if slot.place == "dichroic" else PathFilterInput
-        number = _BLOCK_CODE.match(slot.label)
+        number = _BLOCK_CODE.match(slot.label or "")
         held = kind(
             id=f"{name}-{slug(slot.slot)}",
             label=slot.label,
@@ -208,10 +186,9 @@ def _changer(path: PathBuilder, slot: FilterSlot) -> str:
             id=name,
             label=slot.title,
             behaviour="nikon/filter-changer",
-            slot=slot.slot,
-            active=held,
-            empty=slot.empty or None,
-        )
+            slots=(ChangerSlotInput(name=slot.slot, holds=held),),
+        ),
+        slot=word(slot.slot),
     )
 
 
@@ -240,25 +217,26 @@ def _turrets(path: PathBuilder, channel: NikonChannel) -> tuple[list[str], list[
 # ---- A camera ----
 
 
-def _camera(path: PathBuilder, camera: NikonCamera | None, gain: float | None) -> str:
+def _camera(
+    path: PathBuilder, camera: NikonCamera | None, channel: NikonChannel
+) -> str | None:
+    """The camera, where the file speaks of one: images NIS calculated name none."""
+    gain = channel.text.gain
+    if camera is None and gain is None and "camera" not in channel.modalities:
+        return None
     name = camera.name if camera else None
     binning = re.match(r"(\d+)x\1$", (camera.binning if camera else None) or "")
-    exposure = camera.exposure_ms if camera else None
-    config = DetectorConfigInput(
-        exposure=f"{exposure:.12g} ms" if exposure else None,
-        gain=gain,
-        binning=int(binning[1]) if binning else None,
-    )
     return path.add(
         PathCameraInput(
             id="camera",
             label=name,
             # Every maker counts for itself: the name goes with the number.
-            identifiers=tuple(identifier(PartScope.UNIT, name))
+            identifiers=tuple(identifier(PartScope.UNIT, name)) or None
             if name and _CAMERA_SERIAL.search(name)
             else None,
-            config=config if config.model_dump(exclude_none=True) else None,
-        )
+        ),
+        gain=gain,
+        binning=int(binning[1]) if binning else None,
     )
 
 
@@ -266,24 +244,15 @@ def _disk(path: PathBuilder, channel: NikonChannel) -> str | None:
     label = next((DISKS[f] for f in DISKS if f in channel.modalities), None)
     if label is None:
         return None
-    diameter = um(channel.pinhole_um)
     return path.add(
-        PathPinholeInput(
-            id="disk",
-            label=label,
-            behaviour=f"nikon/{slug(label)}",
-            config=ApertureConfigInput(diameter=diameter) if diameter else None,
-        )
+        PathPinholeInput(id="disk", label=label, behaviour=f"nikon/{slug(label)}"),
+        diameter=um(channel.pinhole_um),
     )
 
 
-def camera_path(
-    channel: NikonChannel,
-    scope: NikonScope,
-    position: StageStateInput | None = None,
-    *,
-    lasers: bool = False,
-) -> LightPathInput | None:
+def camera_light(
+    channel: NikonChannel, scope: NikonScope, *, lasers: bool = False
+) -> Light | None:
     """Source → filters → objective → sample → objective → filters → camera; the lamp of a
     transmitted channel stands behind the sample."""
     path = PathBuilder()
@@ -294,9 +263,10 @@ def camera_path(
     disk = _disk(path, channel)
     dichroics = _changers(path, channel, "dichroic")
     objective = _objective(path, scope)
-    if not path.elements and camera is None:
+    sensor = _camera(path, camera, channel)
+    if not path.elements:
         return None
-    stage = _stage(path, position)
+    stage = _stage(path)
 
     if channel.transmitted:
         for source in sources:
@@ -313,7 +283,6 @@ def camera_path(
         for source in sources or [None]:
             path.way([source, *way], EXCITATION, medium=medium)
 
-    sensor = _camera(path, camera, channel.text.gain)
     path.way(
         [
             stage,
@@ -327,17 +296,27 @@ def camera_path(
         ILLUMINATION if channel.transmitted else EMISSION,
         medium=medium,
     )
-    return path.path()
+    return path.light(sensor, stand(scope))
 
 
 # ---- A point scanner ----
 
 
-def scanned_path(
-    channel: NikonChannel,
-    scope: NikonScope,
-    position: StageStateInput | None = None,
-) -> LightPathInput | None:
+def _scanner(path: PathBuilder, channel: NikonChannel, scope: NikonScope) -> str:
+    """The scan head, which NIS calls the camera: its exposure is the time a frame took."""
+    frame = channel.camera.exposure_ms if channel.camera else None
+    return path.add(
+        PathScannerInput(id="scanner", label=scope.camera.name if scope.camera else None),
+        zoom=scope.zoom,
+        bidirectional=channel.text.scan.bidirectional,
+        named={
+            "Scan Speed": channel.text.scan.speed,
+            "Frame Time": f"{frame:.12g} ms" if frame else None,
+        },
+    )
+
+
+def scanned_light(channel: NikonChannel, scope: NikonScope) -> Light:
     """Lines → splitter → scanner → objective → sample, and back as far as the detector sits:
     behind the pinhole, beside the objective, or on the sample's other side."""
     path = PathBuilder()
@@ -350,18 +329,12 @@ def scanned_path(
     sources = [_source(path, source) for source in _sources(channel, True)]
     turrets, _ = _turrets(path, channel) if channel.text.filters else ([], [])
     objective = _objective(path, scope)
-    scanner = path.add(
-        PathScannerInput(
-            id="scanner",
-            label=scope.camera.name if scope.camera else None,
-            config=ScannerConfigInput(zoom=scope.zoom) if scope.zoom else None,
-        )
-    )
+    scanner = _scanner(path, channel, scope)
     dichroic = channel.text.dichroic
     splitter = dichroic and path.add(
         PathBeamSplitterInput(id="first-dichroic", label=dichroic)
     )
-    stage = _stage(path, position)
+    stage = _stage(path)
     for source in sources:
         path.way(
             [source, splitter, scanner, *reversed(turrets), objective, stage],
@@ -376,40 +349,40 @@ def scanned_path(
         back += [scanner, splitter]
         if channel.pinhole_um:
             back.append(
-                path.add(
-                    PathPinholeInput(
-                        id="pinhole",
-                        config=ApertureConfigInput(diameter=um(channel.pinhole_um)),
-                    )
-                )
+                path.add(PathPinholeInput(id="pinhole"), diameter=um(channel.pinhole_um))
             )
-    band = _band(channel)
+    detector = channel.detector
+    name = _detector_name(channel)
+    band = channel.emission_band
     if not channel.transmitted and (band or channel.filter_name):
+        low, high = band or (None, None)
         back.append(
             path.add(
-                PathFilterInput(
-                    id="detection-band",
-                    label=channel.filter_name,
-                    config=FilterConfigInput(band=band) if band else None,
-                )
+                PathFilterInput(id=f"{name}-band", label=channel.filter_name),
+                band_min=nm(low),
+                band_max=nm(high),
             )
         )
-    detector = channel.detector
     model = next((m for m in ("gaasp", "pmt") if m in flags), None)
-    back.append(
-        path.add(
-            PathDetectorInput(
-                id="detector",
-                label=detector.name if detector else None,
-                behaviour=f"nikon/{model}" if model else None,
-                # NIS calls it a high voltage, but on a scale of its own, not in volts.
-                config=DetectorConfigInput(
-                    gain=detector.high_voltage, offset=detector.offset
-                )
-                if detector
-                else None,
-            )
-        )
+    path.add(
+        PathDetectorInput(
+            id=name,
+            label=detector.name if detector else None,
+            behaviour=f"nikon/{model}" if model else None,
+        ),
+        # NIS calls it a high voltage, but on a scale of its own, not in volts.
+        gain=detector.high_voltage if detector else None,
+        offset=detector.offset if detector else None,
     )
-    path.way(back, ILLUMINATION if channel.transmitted else EMISSION, medium=medium)
-    return path.path()
+    path.way(
+        [*back, name], ILLUMINATION if channel.transmitted else EMISSION, medium=medium
+    )
+    return path.light(name, stand(scope))
+
+
+def _detector_name(channel: NikonChannel) -> str:
+    if channel.detector:
+        return slug(channel.detector.name)
+    if channel.transmitted:
+        return "transmitted-detector"
+    return f"detector-{channel.index + 1}" if channel.index else "detector"

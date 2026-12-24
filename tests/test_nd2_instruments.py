@@ -60,14 +60,21 @@ def a1_channel(**kw):
 
 
 def light(channel, **scope):
-    """The channel's light path: its elements by id, and its hops by role."""
+    """The channel's light: its elements by id, those in a changer included, how each was set,
+    and its hops by role."""
     values = {"modalities": channel.modalities, **OBJECTIVE, **scope}
-    path = I.acquisition_of(NikonScope(**values)).channel_path(channel)
+    [made] = I.acquisition_of(NikonScope(**values)).lights([channel])
+    path = made.path
     hops: dict[str, list[tuple[str, str]]] = {}
     for edge in path.edges:
         for role in edge.roles:
             hops.setdefault(role.value, []).append((edge.source, edge.target))
-    return {element.id: element for element in path.elements}, hops
+    elements = {element.id: element for element in path.elements}
+    for element in path.elements:
+        for slot in getattr(element, "slots", None) or ():
+            if slot.holds:
+                elements[slot.holds.id] = slot.holds
+    return elements, made.set, hops
 
 
 def stations(hops):
@@ -93,31 +100,28 @@ def test_the_flags_pick_the_model(flags, key):
 
 
 def test_an_a1_channel_is_scanned_pinholed_and_detected():
-    elements, hops = light(a1_channel(), zoom=2.5)
+    elements, set_, hops = light(a1_channel(), zoom=2.5)
     assert stations(hops["EMISSION"]) == [
         "stage",
         "objective",
         "scanner",
         "pinhole",
-        "detection-band",
-        "detector",
+        "ch2-band",
+        "ch2",
     ]
     assert ("laser-488", "scanner") in hops["EXCITATION"]
     assert ("laser-561", "scanner") in hops["EXCITATION"]
     # The channel's own line has the power NIS states for it, the other none.
-    assert elements["laser-488"].config.intensity == 0.005
-    assert elements["laser-561"].config is None
-    assert elements["scanner"].config.zoom == 2.5
-    assert elements["detector"].behaviour == "nikon/gaasp"
-    assert (elements["detector"].config.gain, elements["detector"].config.offset) == (
-        37.0,
-        -29.0,
-    )
+    assert set_["laser-488"]["intensity"].number == 0.005
+    assert set_["laser-561"] == {}
+    assert set_["scanner"]["zoom"].number == 2.5
+    assert elements["ch2"].behaviour == "nikon/gaasp"
+    assert (set_["ch2"]["gain"].number, set_["ch2"]["offset"].number) == (37.0, -29.0)
     assert elements["objective"].identifiers[0].value == "MRD00105"
 
 
 def test_a_non_descanned_detector_takes_the_light_off_the_objective():
-    _, hops = light(
+    _, _, hops = light(
         a1_channel(
             modalities=("fluorescence", "multiphoton"), excitation_lines=(920.0,)
         )
@@ -125,18 +129,18 @@ def test_a_non_descanned_detector_takes_the_light_off_the_objective():
     assert stations(hops["EMISSION"]) == [
         "stage",
         "objective",
-        "detection-band",
-        "detector",
+        "ch2-band",
+        "ch2",
     ]
 
 
 def test_a_transmitted_a1_channel_ends_behind_the_sample():
     channel = a1_channel(
-        modalities=("transmitDetector", "laserScanConfocal"), name="TD"
+        modalities=("transmitDetector", "laserScanConfocal"), name="TD", detector=None
     )
-    _, hops = light(channel)
+    _, _, hops = light(channel)
     assert set(hops) == {"ILLUMINATION"}
-    assert ("stage", "detector") in hops["ILLUMINATION"]
+    assert ("stage", "transmitted-detector") in hops["ILLUMINATION"]
 
 
 def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
@@ -152,7 +156,7 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
         ),
         text=read_plane(SPINNING),
     )
-    elements, hops = light(channel)
+    elements, set_, hops = light(channel)
     assert stations(hops["EXCITATION"]) == [
         "laser-594",
         "csu-dm",
@@ -170,19 +174,15 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
         "csu-ba",
         "camera",
     ]
-    assert elements["laser-594"].config.intensity == 0.23
-    assert (
-        elements["csu-dm"].empty
-        and elements["csu-ba"].active.label == "Texas Red HYQ (Em)"
-    )
+    assert set_["laser-594"]["intensity"].number == 0.23
+    [slot] = elements["csu-dm"].slots
+    assert (slot.name, slot.holds) == ("2", None)
+    assert elements["csu-ba"].slots[0].holds.label == "Texas Red HYQ (Em)"
     # The slot is known, what stood in it is not.
-    assert (
-        elements["turret1"].slot,
-        elements["turret1"].active,
-        elements["turret1"].empty,
-    ) == ("1", None, None)
+    assert set_["turret1"]["slot"].text == "1"
+    assert elements["turret1"].slots[0].holds.kind == "CUSTOM"
     assert elements["camera"].identifiers[0].value == "Flash4.0, SN:101412"
-    assert elements["camera"].config.binning == 2
+    assert set_["camera"]["binning"].number == 2
 
 
 def test_a_widefield_channel_is_lit_by_the_source_that_was_open():
@@ -196,26 +196,25 @@ def test_a_widefield_channel_is_lit_by_the_source_that_was_open():
         camera=NikonCamera(),
         text=read_plane(WIDEFIELD),
     )
-    elements, hops = light(channel)
+    elements, set_, hops = light(channel)
     assert [e.label for e in elements.values() if e.kind in ("LAMP", "LASER")] == [
         "Sola"
     ]
     assert stations(hops["EXCITATION"]) == ["lamp", "turret-lo", "objective", "stage"]
-    block = elements["turret-lo"].active
+    block = elements["turret-lo-4"]
     assert (block.label, block.identifiers[0].value) == (
         "96375 - mCherry-C (mCherry)",
         "96375",
     )
-    assert elements["camera"].config.gain == 6.2
+    assert set_["camera"]["gain"].number == 6.2
     # Where in the light "Filter2" stands is not said.
-    [filters] = [
-        d
-        for d in I.acquisition_of(NikonScope()).channel_devices(channel)
-        if d.kind == "filter"
-    ]
-    assert [(s.name, s.text) for s in filters.settings] == [
-        ("Prior ProScan II Filter2", "5: ET600/50")
-    ]
+    assert "filter2" not in elements
+
+
+def test_an_image_nis_calculated_names_no_camera():
+    channel = NikonChannel(0, "YFP only", None, 530.0, None, modalities=("fluorescence",))
+    elements, _, _ = light(channel)
+    assert "camera" not in elements
 
 
 def test_a_brightfield_channel_is_lit_from_behind():
@@ -228,7 +227,7 @@ def test_a_brightfield_channel_is_lit_from_behind():
         modalities=("brightfield",),
         text=read_plane("Nikon Ti2, Shutter(DIA LED): Active"),
     )
-    _, hops = light(channel, camera=NikonCamera(name="Kinetix"))
+    _, _, hops = light(channel, camera=NikonCamera(name="Kinetix"))
     assert stations(hops["ILLUMINATION"]) == ["lamp", "stage", "objective", "camera"]
     # An epi source left on is no light of it.
     channel = NikonChannel(
@@ -240,20 +239,11 @@ def test_a_brightfield_channel_is_lit_from_behind():
         modalities=("brightfield",),
         text=read_plane("Sola, Shutter(Sola): Active"),
     )
-    elements, _ = light(channel)
+    elements, _, _ = light(channel)
     assert "lamp" not in elements
 
 
 def test_a_scan_heads_frame_time_is_no_exposure():
-    scope = NikonScope(
-        modalities=("laserScanConfocal",), camera=NikonCamera(family="Nikon A1")
-    )
-    acquisition = I.acquisition_of(scope)
-    found = {d.label: {s.name for s in d.settings} for d in acquisition.devices()}
-    assert "scan-head" in found and "camera" not in found
-    assert {
-        s.name
-        for d in acquisition.channel_devices(a1_channel())
-        for s in d.settings
-        if d.label == "scan-0"
-    } == {"frame-time"}
+    _, set_, _ = light(a1_channel())
+    assert set_["scanner"]["named"]["Frame Time"].quantity.to_pint_string() == "997 ms"
+    assert "exposure" not in set_["ch2"]

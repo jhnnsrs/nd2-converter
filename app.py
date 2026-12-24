@@ -34,7 +34,6 @@ one pixel is one micrometer. Such a dataset is staged in its own pixel grid inst
 
 from __future__ import annotations
 
-import datetime
 import logging
 import os
 import shutil
@@ -51,7 +50,6 @@ from arkitekt import App, DescriptorOperator, Requires, Task, run
 from mikro import Mikro, build_pyramid, canonical, scales_from, space_3d
 from mikro.api.schema import (
     AcquisitionMetadataInput,
-    AcquisitionWindowInput,
     ArrayDataset,
     AxisAnchorInput,
     AxisType,
@@ -60,14 +58,11 @@ from mikro.api.schema import (
     CoordinateAnchorInput,
     File,
     LabelInput,
-    LightPathInput,
-    OptikitStateInput,
     PlacementValidity,
     PreferredView,
     ProjectionMode,
     Scene,
     SourceFileInput,
-    StageStateInput,
     ValueHistogramInput,
     ValueRelation,
 )
@@ -81,8 +76,6 @@ from mikro.inputs.render import (
 )
 from mikro.pyramid import axes_for
 
-from converter_metadata import device, devices, setting
-from light_path import image_path
 from logos import declare_logos, logo_of
 from nd2_instruments import NikonAcquisition, acquisition_of
 from nd2_metadata import (
@@ -101,6 +94,7 @@ from nd2_metadata import (
     read_scope,
     z_stack,
 )
+from nd2_recording import frames_of, recorded
 
 logger = logging.getLogger(__name__)
 
@@ -516,118 +510,6 @@ def world_offsets(
 # ---------------------------------------------------------------------------
 
 
-def frame_windows(
-    frames: FrameTable, position: int | None, timepoints: int
-) -> tuple[AcquisitionWindowInput | None, list[tuple[int, AcquisitionWindowInput]]]:
-    """When this point was acquired: as a whole, and per timepoint.
-
-    NIS stamps every frame. The whole runs from this point's first frame to its last; a
-    timepoint spans its own frames — every plane and channel taken at it. Timepoints are
-    only stated for a T longer than one, keyed by their index along it.
-    """
-    seqs = frames.select(P=position) if position is not None else np.arange(len(frames))
-    times = frames.times[seqs]
-    whole = span(times)
-    per_t: list[tuple[int, AcquisitionWindowInput]] = []
-    if timepoints > 1:
-        # Within this point's frames only: a run's worth of timepoints, each a mask over
-        # one point's frames rather than over the whole file.
-        along_t = frames.axis("T")[seqs]
-        for index in range(timepoints):
-            window = span(times[along_t == index])
-            if window is not None:
-                per_t.append((index, window))
-    return whole, per_t
-
-
-def span(stamps: np.ndarray) -> AcquisitionWindowInput | None:
-    """The first and last of these stamps, ignoring the missing ones; None when none is left."""
-    stamps = np.asarray(stamps).ravel()
-    stamps = stamps[~np.isnat(stamps)]
-    if not stamps.size:
-        return None
-    return AcquisitionWindowInput(start=utc(stamps.min()), end=utc(stamps.max()))
-
-
-def utc(stamp: np.datetime64) -> datetime.datetime:
-    """A frame stamp as an aware datetime: NIS stamps frames in UTC (`nd2_metadata`)."""
-    return stamp.astype("datetime64[us]").item().replace(tzinfo=datetime.UTC)
-
-
-def stage_position(position: Position, centre: StageCentre | None) -> StageStateInput | None:
-    """Where the stage was, as far as the file says: the focus is recorded even where the
-    stage is not, and x and y then stay unstated rather than 0."""
-    focus = f"{position.focus_um:.12g} um" if position.focus_um is not None else None
-    if centre is not None:
-        return StageStateInput(
-            x=f"{centre.stage_x:.12g} um", y=f"{centre.stage_y:.12g} um", z=focus
-        )
-    return StageStateInput(z=focus) if focus is not None else None
-
-
-def series_optikit(
-    file: File,
-    acquisition: NikonAcquisition,
-    position: Position,
-    calibration: Calibration,
-    centre: StageCentre | None,
-    bottom_um: float | None,
-    data: xr.DataArray,
-    descending_z: bool,
-    scale_note: str | None,
-    path: LightPathInput | None = None,
-) -> OptikitStateInput | None:
-    """The hardware state of the whole image: the instrument's devices
-    (`nd2_instruments`) and the run itself. ``path`` only where no channel has a light path
-    of its own."""
-    state_devices = devices(
-        *acquisition.devices(),
-        # The run itself. The only home the source file's identity has, so `source-file`
-        # and `source-file-id` are load-bearing rather than decorative.
-        device(
-            "acquisition",
-            "software",
-            setting("software", string=acquisition.scope.software or "NIS-Elements"),
-            setting("source-file", string=file.name),
-            setting("source-file-id", string=str(file.id)),
-            setting(
-                "position-index",
-                number=float(position.index) if position.index is not None else None,
-            ),
-            setting("position-name", string=position.name),
-            setting("pixel-type", string=str(data.dtype)),
-            *(
-                setting(f"size-{axis}", number=float(size))
-                for axis, size in data.sizes.items()
-            ),
-            setting("spacing-x", quantity=f"{calibration.x_um:.12g} um" if calibration.x_um else None),
-            setting("spacing-y", quantity=f"{calibration.y_um:.12g} um" if calibration.y_um else None),
-            setting(
-                "spacing-z",
-                quantity=f"{calibration.z_um:.12g} um"
-                if calibration.z_um and "z" in data.dims
-                else None,
-            ),
-            setting("z-order", string="reversed from top-down" if descending_z else None),
-            setting("stack-bottom", quantity=f"{bottom_um:.12g} um" if bottom_um is not None else None),
-            # Says out loud what the registration had to assume. There is no way to
-            # express "unknown" through a BY_DIMENSION edge.
-            setting("scale-note", string=scale_note),
-        ),
-        device(
-            "stage",
-            "stage",
-            setting("orientation-source", string=centre.orientation.source if centre else None),
-            setting("world-x", number=centre.x if centre else None),
-            setting("world-y", number=centre.y if centre else None),
-        ),
-    )
-
-    if path is None and not state_devices:
-        return None
-    return OptikitStateInput(light_path=path, devices=state_devices)
-
-
 def channel_label(channel: NikonChannel | None, index: int, implicit_rgb: bool) -> str:
     if implicit_rgb:
         return (
@@ -768,23 +650,13 @@ def channel_specs(
     return specs
 
 
-def channel_anchors(
-    specs: Sequence[ChannelSpec],
-    acquisition: NikonAcquisition,
-    position: StageStateInput | None = None,
-) -> list[CoordinateAnchorInput]:
-    """One anchor per channel: its contrast window, its identity, and its microscope state,
-    with what its light went through."""
+def channel_anchors(specs: Sequence[ChannelSpec]) -> list[CoordinateAnchorInput]:
+    """One anchor per channel: its contrast window and its identity."""
     return [
         CoordinateAnchorInput(
             axis_anchors=(AxisAnchorInput(axis="c", value=spec.index),),
             value_histogram=spec.histogram,
             label=LabelInput(label=spec.label),
-            microscope=(
-                acquisition.channel_microscope(spec.nikon, position)
-                if spec.nikon is not None
-                else None
-            ),
         )
         for spec in specs
     ]
@@ -1309,6 +1181,39 @@ class FileContext:
         return self.stack is not None and not self.stack.bottom_to_top
 
 
+def image_anchor(
+    context: FileContext,
+    position: Position,
+    rgb_channel: int | None,
+    centre: StageCentre | None,
+    scale_note: str | None,
+) -> CoordinateAnchorInput:
+    """The anchor of the whole image: NIS's own record of the run, and what had to be assumed
+    of it. No label: a label names a channel, and the image's name is the dataset's."""
+    scope = context.acquisition.scope
+    return CoordinateAnchorInput(
+        axis_anchors=(),
+        acquisition_metadata=AcquisitionMetadataInput(
+            format="nikon-nd2",
+            metadata_string=image_record(
+                context.f,
+                context.file.name,
+                str(context.file.id),
+                position,
+                rgb_channel,
+                microscope=scope.microscope,
+                camera=scope.camera,
+                instrument_model=context.acquisition.instrument.key,
+                scale_note=scale_note,
+                z_order="reversed from top-down" if context.descending_z else None,
+                orientation_source=centre.orientation.source if centre else None,
+                # What a placement by stage centre leaves out: it has no rotation.
+                camera_rotation_deg=scope.camera_rotation_deg,
+            ),
+        ),
+    )
+
+
 def convert_point(
     mikro: Mikro,
     context: FileContext,
@@ -1355,9 +1260,6 @@ def convert_point(
     scale, scale_note = voxel_scale(context.calibration, dims)
     centre = stage_centre(position, orientation_of(acquisition.scope))
     bottom = stack_bottom(context.frames, position.index, context.stack) if is_volume else None
-    whole_window, timepoint_windows = frame_windows(
-        context.frames, position.index, data.sizes.get("t", 1)
-    )
 
     channels = context.channels
     if rgb_channel is not None:
@@ -1378,31 +1280,21 @@ def convert_point(
     if rgb_channel is not None:
         series_identifier += f":C{rgb_channel}"
 
-    stage = stage_position(position, centre)
-    per_channel = channel_anchors(specs, acquisition, stage)
-    lit = any(anchor.microscope and anchor.microscope.light_path for anchor in per_channel)
-
-    image_anchor = CoordinateAnchorInput(
-        axis_anchors=(),
-        acquisition_window=whole_window,
-        acquisition_metadata=AcquisitionMetadataInput(
-            format="nikon-nd2",
-            metadata_string=image_record(
-                context.f, file.name, str(file.id), position, rgb_channel
-            ),
+    how = recorded(
+        dims,
+        frames_of(
+            context.frames,
+            position.index,
+            context.f.sizes,
+            dims,
+            descending_z=context.descending_z,
         ),
-        microscope=series_optikit(
-            file,
-            acquisition,
-            position,
-            context.calibration,
-            centre,
-            bottom,
-            data,
-            context.descending_z,
-            scale_note,
-            None if lit else image_path(acquisition.scope, stage),
-        ),
+        position,
+        acquisition,
+        # The samples of one pixel came through one light path, their channel's.
+        (channels[:1] or [None]) if packed_samples else [spec.nikon for spec in specs],
+        packed=packed_samples,
+        descending_z=context.descending_z,
     )
 
     dataset = mikro.create_array_dataset(
@@ -1413,19 +1305,13 @@ def convert_point(
             data, types=dict.fromkeys(extra_types, "INDEX"), long_names=AXIS_LONG_NAMES
         ),
         anchors=[
-            # No label on the image anchor: a label names a channel, and the image's name
-            # is the dataset's.
-            image_anchor,
-            *per_channel,
-            # When each timepoint was taken: intervals a nominal period cannot state.
-            *(
-                CoordinateAnchorInput(
-                    axis_anchors=(AxisAnchorInput(axis="t", value=index),),
-                    acquisition_window=window,
-                )
-                for index, window in timepoint_windows
-            ),
+            image_anchor(context, position, rgb_channel, centre, scale_note),
+            *channel_anchors(specs),
         ],
+        recorded_with=how.recorded_with,
+        recording=how.recording,
+        started_at=how.started_at,
+        stated=how.stated,
         # The link back to the bytes these arrays were read out of: the point (and the
         # channel) of the file — what survives a reader that lists them in another order.
         source_files=[

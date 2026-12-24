@@ -98,7 +98,7 @@
     },
     {
      "name": "FM 4-64/2% CHAPS",
-     "emission_nm": 700.0000000000001,
+     "emission_nm": 700.0,
      "excitation_nm": 561.0,
      "exposure_ms": null,
      "pinhole_um": 38.3141762452

@@ -194,7 +194,7 @@
      "name": "Brightfield",
      "emission_nm": null,
      "excitation_nm": null,
-     "exposure_ms": 3.0207508797,
+     "exposure_ms": 3.02075088,
      "pinhole_um": null
     }
    ]
@@ -260,7 +260,7 @@
      "name": "Brightfield",
      "emission_nm": null,
      "excitation_nm": null,
-     "exposure_ms": 3.0207508797,
+     "exposure_ms": 3.02075088,
      "pinhole_um": null
     }
    ]

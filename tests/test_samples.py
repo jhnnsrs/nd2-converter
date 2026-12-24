@@ -68,11 +68,11 @@ class Recorder:
     def __init__(self):
         self.calls = []
 
-    def create_array_dataset(self, data, scales, name, axes, anchors, source_files):
+    def create_array_dataset(self, data, name, anchors, **_):
         np.asarray(data)  # the read the upload makes
         for anchor in anchors:
-            if anchor.ome_metadata is not None:
-                json.loads(anchor.ome_metadata.metadata_string)
+            if anchor.acquisition_metadata is not None:
+                json.loads(anchor.acquisition_metadata.metadata_string)
         self.calls.append(("create_array_dataset", name))
         return Dataset(name, data)
 

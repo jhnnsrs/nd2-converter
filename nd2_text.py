@@ -30,7 +30,9 @@ _LINE = re.compile(
     r"Line:\s*\d+;\s*ExW:\s*(?P<nm>[\d.]+)(?:;\s*Power:\s*(?P<power>[\d.]+))?;\s*(?P<state>On|Active)\b"
 )
 _GAIN = re.compile(r"(?:Multiplier|Gain):\s*([\d.]+)x?$")
-_DICHROIC = re.compile(r"\{First Dichroic Mirror\}:\s*(\S.*)$")
+_BRACED = re.compile(r"\{(?P<name>[^}]+)\}:\s*(?P<value>[^\t]*\S)")
+_LOOPS = re.compile(r"^\s*Dimensions:\s*(.+)$", re.MULTILINE)
+_LOOP = re.compile(r"([^\W\d_]+)'?\(\d+\)")
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,18 @@ class LightSource:
 
 
 @dataclass(frozen=True)
+class ScanText:
+    """How a point scanner went over the picture."""
+
+    #: Whether the channels were scanned one after the other: "None", "Line 1->4", ….
+    series: str | None = None
+    bidirectional: bool | None = None
+    speed: float | None = None
+    average_mode: str | None = None
+    average_count: int = 0
+
+
+@dataclass(frozen=True)
 class PlaneText:
     """What the prose of one picture plane adds."""
 
@@ -95,6 +109,19 @@ class PlaneText:
     #: The camera's gain, or its electron multiplication where it has that.
     gain: float | None = None
     dichroic: str | None = None
+    scan: ScanText = ScanText()
+
+
+def loop_order(description: str) -> tuple[str, ...]:
+    """What the run went through, the slowest first, by nd2's names of the axes.
+
+    "T(3) x XY(4) x λ(2) x Z(5)" took a whole stack of one channel before the next, and
+    "Z(5) x λ(2)" every channel at each plane.
+    """
+    found = _LOOPS.search(description)
+    names: dict[str, str] = {"XY": "P", "λ": "C"}
+    said: list[str] = _LOOP.findall(found[1]) if found else []
+    return tuple(names.get(name, name) for name in said)
 
 
 def read_plane(text: str) -> PlaneText:
@@ -103,7 +130,8 @@ def read_plane(text: str) -> PlaneText:
     shutters: dict[tuple[str | None, str], str] = {}
     engines: dict[tuple[str | None, str], list[LightSource]] = {}
     lines: list[LightSource] = []
-    gain = dichroic = None
+    gain = None
+    braced: dict[str, str] = {}
 
     for raw in text.splitlines():
         line = re.sub(r"^(Microscope|Camera) Settings:\s*", "", raw.strip())
@@ -130,10 +158,29 @@ def read_plane(text: str) -> PlaneText:
             filters.append(FilterSlot(owner(found), name, found["slot"], label))
         elif found := _GAIN.match(line):
             gain = float(found[1])
-        elif found := _DICHROIC.match(line):
-            dichroic = found[1].strip()
+        else:
+            for found in _BRACED.finditer(line):
+                # The stimulation settings further down use the same names.
+                braced.setdefault(found["name"], found["value"])
     return PlaneText(
-        tuple(filters), tuple(_open_sources(shutters, engines)), gain, dichroic
+        tuple(filters),
+        tuple(_open_sources(shutters, engines)),
+        gain,
+        braced.get("First Dichroic Mirror"),
+        _scan(braced),
+    )
+
+
+def _scan(said: dict[str, str]) -> ScanText:
+    direction = said.get("Scan Direction", "").lower()
+    count = said.get("Line Average/Integrate Count", "")
+    speed = re.match(r"[\d.]+$", said.get("Scan Speed", ""))
+    return ScanText(
+        series=said.get("Channel Series Mode"),
+        bidirectional=(not direction.startswith("one")) if direction else None,
+        speed=float(speed[0]) if speed else None,
+        average_mode=said.get("Line Average Mode"),
+        average_count=int(count) if count.isdigit() else 0,
     )
 
 

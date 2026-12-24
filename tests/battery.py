@@ -21,8 +21,9 @@ import numpy as np
 
 Facts = dict[str, Any]
 
-#: Micrometers per unit, and milliseconds per unit.
+#: Micrometers per unit, nanometers, and milliseconds.
 UM = {"m": 1e6, "mm": 1e3, "um": 1.0, "µm": 1.0, "μm": 1.0, "nm": 1e-3}
+NM = {unit: size * 1e3 for unit, size in UM.items()}
 MS = {"s": 1e3, "ms": 1.0, "us": 1e-3, "µs": 1e-3, "μs": 1e-3}
 OME = "{http://www.openmicroscopy.org/Schemas/OME/2016-06}"
 
@@ -61,13 +62,17 @@ class _Dataset:
         return SimpleNamespace(id=f"{self.name}{window}", dataset=self)
 
 
+def _dump(model: Any) -> Any:
+    return None if model is None else model.model_dump(mode="json", exclude_none=True)
+
+
 class _Client:
     """Takes everything the action sends and keeps the datasets."""
 
     def __init__(self) -> None:
         self.images: list[Facts] = []
 
-    def create_array_dataset(self, data: Any, name: str, anchors: Any, **_: Any) -> _Dataset:
+    def create_array_dataset(self, data: Any, name: str, anchors: Any, **more: Any) -> _Dataset:
         first = data.isel({dim: 0 for dim in data.dims if dim not in ("y", "x")})
         last = data.isel({dim: -1 for dim in data.dims if dim not in ("y", "x")})
         self.images.append(
@@ -76,7 +81,11 @@ class _Client:
                 "size": {str(dim): int(size) for dim, size in data.sizes.items()},
                 "dtype": str(data.dtype),
                 "planes": [plane(first), plane(last)],
-                "anchors": [anchor.model_dump(mode="json", exclude_none=True) for anchor in anchors],
+                "anchors": [_dump(anchor) for anchor in anchors],
+                "with": _dump(more.get("recorded_with")) or {},
+                "recording": _dump(more.get("recording")) or {},
+                "stated": [_dump(claim) for claim in more.get("stated") or ()],
+                "started_at": more.get("started_at"),
             }
         )
         return _Dataset(name, data)
@@ -88,36 +97,109 @@ class _Client:
         return lambda *_, **__: SimpleNamespace(id=name, name=name)
 
 
-def _elements(anchor: Facts, kind: str) -> Iterator[Facts]:
-    """The elements of a kind on the anchor's light path, what each was sold as and set to beside its own fields."""
-    path = (anchor.get("microscope") or {}).get("light_path") or {}
-    waiting = list(path.get("elements", []))
+def _elements(image: Facts) -> dict[str, Facts]:
+    """The parts of the image's light path, those in a changer included, each with what it was sold as."""
+    found, waiting = {}, list((image["with"].get("light_path") or {}).get("elements", []))
     while waiting:
         element = waiting.pop(0)
-        waiting += [element[held] for held in ("active", "holds") if element.get(held)]
-        if element["kind"] == kind:
-            yield {**element, **(element.get("nominal") or {}), **(element.get("config") or {})}
+        found[element["id"]] = {**element, **(element.get("nominal") or {})}
+        waiting += [slot["holds"] for slot in element.get("slots") or () if slot.get("holds")]
+    return found
 
 
-def _setting(anchor: Facts, name: str, *, device: str = "") -> Any:
-    for entry in (anchor.get("microscope") or {}).get("devices", []):
-        for setting in entry["settings"]:
-            if setting["name"] == name and entry["label"].startswith(device):
-                return next((setting[slot] for slot in ("quantity", "number", "text") if slot in setting), None)
-    return None
+def _reads(block: Facts, around: tuple[Facts, ...] = ()) -> Iterator[tuple[Facts, tuple[Facts, ...]]]:
+    """Every read of a recording, and what is set for it: around it, or beside it at the same time."""
+    held = (*around, *(block.get("settings") or ()))
+    if block.get("kind") == "READ":
+        yield block, held
+    beside = tuple(
+        setting
+        for other in block.get("do") or ()
+        if block.get("how") == "TOGETHER" and not other.get("do")
+        for setting in other.get("settings") or ()
+        if other["kind"] == "HOLD"
+    )
+    for inner in block.get("do") or ():
+        yield from _reads(inner, held + beside)
 
 
-def _channel(anchor: Facts) -> Facts:
-    spectrum = (anchor.get("microscope") or {}).get("channel") or {}
-    pinhole = next(_elements(anchor, "PINHOLE"), {})
-    camera = next(_elements(anchor, "CCD"), {})
+def _value(value: Facts | None, channel: int = 0) -> Any:
+    """A value for a channel. What changes along another axis is told where it began."""
+    if value is None:
+        return None
+    if value["kind"] == "LINEAR":
+        return value["start"]
+    if value["kind"] == "LIST":
+        entries = value.get("numbers") or value.get("texts") or []
+        at = channel if value["axes"][-1] == "c" else 0
+        entry = entries[at] if at < len(entries) else None
+        return f"{entry} {value['unit']}" if entry is not None and value.get("unit") else entry
+    return next((value[slot] for slot in ("quantity", "number", "text", "flag") if value.get(slot) is not None), None)
+
+
+def _made(image: Facts, channel: int) -> tuple[Facts, Facts]:
+    """The read that made a channel, and what each part was set to for it."""
+    for read, held in _reads(image["recording"]):
+        into = next((cut for cut in read.get("into") or () if cut["axis"] == "c"), None)
+        if into is None or into["start"] <= channel < into["stop"]:
+            settings: Facts = {}
+            for setting in held:
+                settings[setting["part"]] = {**settings.get(setting["part"], {}), **setting}
+            return read, settings
+    return {}, {}
+
+
+def _claim(image: Facts, name: str) -> Facts | None:
+    return next((claim["value"] for claim in image["stated"] if claim.get("name") == name), None)
+
+
+def _channel(image: Facts, anchor: Facts, index: int) -> Facts:
+    elements = _elements(image)
+    read, settings = _made(image, index)
+    edges = (image["with"].get("light_path") or {}).get("edges") or ()
+    depleting = {edge["source"] for edge in edges if "DEPLETION" in (edge.get("roles") or ())}
+    met, more = set[str](), {read.get("part")}
+    while more:  # what light on its way to the detector can have come through
+        met |= more
+        more = {edge["source"] for edge in edges if edge["target"] in more} - met
+
+    def of(kind: str) -> list[Facts]:
+        return [
+            {**elements[part], **said}
+            for part, said in settings.items()
+            if elements[part]["kind"] == kind and (part in met or not read.get("part"))
+        ]
+
+    lit = [laser.get("wavelength") for laser in of("LASER") if laser["id"] not in depleting]
+    excitation = lit[0] if len(lit) == 1 else _claim(image, "Excitation wavelength")
+    bands = [each for each in of("FILTER") if each["id"] == f"{read.get('part')}-band"]
+    emission = _nm(quantity(_value(_claim(image, "Emission wavelength"), index), UM))
+    if bands:
+        low, high = (quantity(_value(bands[0].get(end), index), NM) for end in ("band_min", "band_max"))
+        emission = None if low is None or high is None else float(f"{(low + high) / 2:.10g}")
+    camera = elements.get(read.get("part") or "", {}).get("kind") == "CCD"
     return {
         "name": (anchor.get("label") or {}).get("label"),
-        "emission_nm": _nm(quantity(spectrum.get("emission"), UM)),
-        "excitation_nm": _nm(quantity(spectrum.get("excitation") or _setting(anchor, "excitation"), UM)),
-        "exposure_ms": quantity(camera.get("exposure") or _setting(anchor, "exposure"), MS),
-        "pinhole_um": quantity(pinhole.get("diameter"), UM),
+        "emission_nm": emission,
+        "excitation_nm": _nm(quantity(_value(excitation, index) if isinstance(excitation, dict) else excitation, UM)),
+        "exposure_ms": quantity(_value(read.get("duration"), index), MS) if camera else None,
+        "pinhole_um": next((quantity(_value(each.get("diameter"), index), UM) for each in of("PINHOLE")), None),
     }
+
+
+def _spectral(image: Facts) -> list[float | None]:
+    """The start and the step of an emission and of an excitation scan."""
+    found = []
+    for setting, kind, claim in (
+        ("band_min", "FILTER", "Emission wavelength"),
+        ("wavelength", "LASER", "Excitation wavelength"),
+    ):
+        values = [_claim(image, claim)] + [
+            said.get(setting) for _, held in _reads(image["recording"]) for said in held if said["kind"] == kind
+        ]
+        scan = next((value for value in values if value and value["kind"] == "LINEAR"), {})
+        found += [_nm(quantity(scan.get(end), UM)) for end in ("start", "step")]
+    return [None if value is None else round(value, 6) for value in found]
 
 
 def _nm(micrometers: float | None) -> float | None:
@@ -125,15 +207,13 @@ def _nm(micrometers: float | None) -> float | None:
 
 
 def _facts(image: Facts, placement: Facts) -> Facts:
-    whole = next((a for a in image["anchors"] if not a["axis_anchors"]), {})
     channels = {
         a["axis_anchors"][0]["value"]: a for a in image["anchors"] if [x["axis"] for x in a["axis_anchors"]] == ["c"]
     }
-    objective, stage = (
-        next((e for a in (whole, *channels.values()) for e in _elements(a, kind)), {}) for kind in ("OBJECTIVE", "STAGE")
-    )
-    position = stage.get("position") or {}
-    window = whole.get("acquisition_window")
+    objective = next((e for e in _elements(image).values() if e["kind"] == "OBJECTIVE"), {})
+    _, settings = _made(image, 0)
+    stage = next((said for said in settings.values() if said["kind"] == "STAGE"), {})
+    started = image["started_at"]
     scale = placement.get("scale") or {}
     return {
         "name": image["name"],
@@ -146,14 +226,10 @@ def _facts(image: Facts, placement: Facts) -> Facts:
             "na": objective.get("numerical_aperture"),
             "immersion": objective.get("immersion"),
         },
-        "stage_um": {axis: quantity(position.get(axis), UM) for axis in "xy"},
-        "start": window["start"] if window else None,
-        "spectral_nm": [
-            None if (value := quantity(_setting(whole, f"{scan}-scan-{end}"), UM)) is None else round(value * 1e3, 6)
-            for scan in ("emission", "excitation")
-            for end in ("start", "step")
-        ],
-        "channels": [_channel(channels[index]) for index in sorted(channels)],
+        "stage_um": {axis: quantity(_value(stage.get(axis)), UM) for axis in "xy"},
+        "start": started and started.isoformat().replace("+00:00", "Z"),
+        "spectral_nm": _spectral(image),
+        "channels": [_channel(image, channels[index], index) for index in sorted(channels)],
     }
 
 
