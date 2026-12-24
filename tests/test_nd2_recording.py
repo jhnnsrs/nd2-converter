@@ -45,7 +45,7 @@ def camera_channel(index, slot, exposure=100.0):
     )
 
 
-def scanned_channel(index, series):
+def scanned_channel(index, series, lines="Average"):
     return NikonChannel(
         index,
         f"dye {index}",
@@ -56,7 +56,7 @@ def scanned_channel(index, series):
         detector=NikonDetector(f"CH{index + 1}", 40.0, 0.0, 1.0),
         text=read_plane(
             f"{{Channel Series Mode}}: {series}\n{{Scan Direction}}: One way\n"
-            "{Line Average Mode}: Average\n{Line Average/Integrate Count}: 4"
+            f"{{Line Average Mode}}: {lines}\n{{Line Average/Integrate Count}}: 4"
         ),
     )
 
@@ -140,6 +140,19 @@ def test_a_scanner_reads_at_once_or_line_by_line(series, blocks, order):
         orders += [block.how.value] if block.how else []
         block = block.do[0]
     assert orders == [order]
+
+
+@pytest.mark.parametrize(("did", "combined"), [("Average", "MEAN"), ("Integrate", "SUM")])
+def test_repeated_lines_say_what_became_of_them(did, combined):
+    how = recorded([scanned_channel(0, "None", did)], stack(2, 3), {"T": 2, "Z": 3, "C": 1})
+    block = how.recording
+    while block.kind != "LOOP" or block.over:
+        block = block.do[0]
+    assert (block.name, block.times, block.combined.value) == (
+        f"line {did.lower()}",
+        4,
+        combined,
+    )
 
 
 def test_a_top_down_stack_ran_backwards():

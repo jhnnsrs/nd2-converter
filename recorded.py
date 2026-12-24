@@ -23,6 +23,7 @@ from mikro.api.schema import (
     BlockInput,
     BlockOrder,
     ChangerSlotInput,
+    Combination,
     ConstantValueInput,
     HoldInput,
     KnownBy,
@@ -49,6 +50,7 @@ IN_TURN, TOGETHER, UNKNOWN = (
     BlockOrder.TOGETHER,
     BlockOrder.UNKNOWN,
 )
+SUM, MEAN = Combination.SUM, Combination.MEAN
 
 #: A LIST holds no more than this; the server refuses a longer one.
 MAX_LISTED = 1000
@@ -473,7 +475,8 @@ def around(
 def repeated(
     name: str, times: float | None, do: Do, how: BlockOrder | None = None, **more: Any
 ) -> Block:
-    """Blocks run several times where the data does not show it: an average."""
+    """Blocks run several times where the data does not show it: an average, which says so in
+    `combined`."""
     if times is not None and times <= 1:
         return grouped(do, how)
     return LoopInput(

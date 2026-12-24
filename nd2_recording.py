@@ -24,6 +24,7 @@ import numpy as np
 from mikro.api.schema import (
     ClaimInput,
     ClaimKind,
+    Combination,
     LightPathInstrumentInput,
     ReadInput,
     SumValueInput,
@@ -34,6 +35,8 @@ from nd2_instruments import NikonAcquisition
 from nd2_metadata import FrameTable, NikonChannel, Position, um
 from recorded import (
     IN_TURN,
+    MEAN,
+    SUM,
     TOGETHER,
     UNKNOWN,
     Block,
@@ -318,8 +321,11 @@ def recorded(
         blocks = [grouped(reads(step), TOGETHER) for step in steps]
         do = in_turn([_looped(inner, b, None, None, turned=descending_z) for b in blocks])
     else:
-        average = _averaged(channels)
-        lines = [repeated(*average, over([pixel], reads(step), TOGETHER)) for step in steps]
+        name, times, combined = _averaged(channels)
+        lines = [
+            repeated(name, times, over([pixel], reads(step), TOGETHER), combined=combined)
+            for step in steps
+        ]
         if len(steps) > 1 and order == IN_TURN:
             do, order = [over([line], in_turn(lines), IN_TURN)], None
         else:
@@ -337,13 +343,19 @@ def recorded(
     )
 
 
-def _averaged(channels: Sequence[NikonChannel | None]) -> tuple[str, int]:
+#: What NIS calls what it did with a line it scanned several times.
+_LINES = {"average": MEAN, "integrate": SUM}
+
+
+def _averaged(
+    channels: Sequence[NikonChannel | None],
+) -> tuple[str, int, Combination | None]:
     """What a point scanner did with every line, and how often."""
     scan = next((c.text.scan for c in channels if c is not None), None)
     mode = ((scan.average_mode if scan else None) or "none").lower()
     if scan is None or mode == "none":
-        return "line average", 1
-    return f"line {mode}", scan.average_count or 1
+        return "line average", 1, None
+    return f"line {mode}", scan.average_count or 1, _LINES.get(mode)
 
 
 def _read(

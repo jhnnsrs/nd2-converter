@@ -58,6 +58,8 @@ of a scan head whether its channels were a series. That is the order of the bloc
   within a stack taken per channel, is not said.
 - **The focus** is what was read out per plane (`Z Coord [µm]`), so a drift shows. A stack
   taken top-down is turned over, and its loop says that it ran the other way.
+- **Lines scanned several times** are a loop the data does not show. It says whether they were
+  averaged or integrated.
 - **A scan head's exposure** is the time a frame took: a setting of the scanner, not a read.
 - **Wavelengths** NIS states of a channel without a part that shows them are what the file
   claims (`stated`).
