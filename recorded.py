@@ -40,6 +40,7 @@ from mikro.api.schema import (
     PathChangerInput,
     PathCustomInput,
     ReadInput,
+    RoutineInput,
     SliceInput,
 )
 
@@ -58,7 +59,7 @@ MAX_LISTED = 1000
 Value = Any  # one of mikro's axis values
 Fields = dict[str, Any]  # a part's settings: name → value; "named" → {name: value}
 Set = dict[str, Fields]  # part id → its settings
-Block = LoopInput | HoldInput | ReadInput | BlockInput
+Block = LoopInput | HoldInput | ReadInput | RoutineInput | BlockInput
 
 _SETTINGS = {
     model.model_fields["kind"].default: model
