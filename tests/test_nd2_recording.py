@@ -16,7 +16,7 @@ from nd2_metadata import (
     NikonScope,
     Position,
 )
-from nd2_text import loop_order, read_plane
+from nd2_text import FocusLock, loop_order, read_plane
 
 START = np.datetime64("2026-10-08T16:00:00", "us")
 HERE = Position(None, None, 10.0, 20.0, 5.0)
@@ -63,7 +63,8 @@ def scanned_channel(index, series, lines="Average"):
 
 def recorded(channels, frames, sizes, loops=(), dims=("t", "c", "z", "y", "x"), **more):
     flags = tuple(flag for channel in channels for flag in channel.modalities)
-    scope = NikonScope(objective_name="Plan Apo 60x Oil", modalities=flags, loops=loops)
+    said = {name: more.pop(name) for name in ("focus_lock", "pattern", "z_device") if name in more}
+    scope = NikonScope(objective_name="Plan Apo 60x Oil", modalities=flags, loops=loops, **said)
     kept = tuple(d for d in dims if d in "cyx" or d.upper() in sizes)
     found = R.frames_of(frames, None, sizes, kept, descending_z=more.get("descending_z", False))
     return R.recorded(kept, found, HERE, I.acquisition_of(scope), channels, **more)
@@ -216,3 +217,66 @@ def test_every_point_of_a_large_run_in_good_time():
         found = R.frames_of(frames, point, {"T": 500, "P": 96, "Z": 3}, ("t", "c", "z", "y", "x"))
     assert found.starts.shape == (timepoints, planes)
     assert time.perf_counter() - begun < 5.0
+
+
+def scanned_once(index, **more):
+    camera = NikonCamera(name="Nikon A1plus", family="Nikon A1", exposure_ms=997.0)
+    return replace(scanned_channel(index, "None", "None"), camera=camera, **more)
+
+
+def test_a_scan_heads_time_is_that_of_a_picture():
+    how = recorded([scanned_once(0), scanned_once(1)], stack(2, 3), {"T": 2, "Z": 3, "C": 2})
+    assert spine(how.recording) == ["HOLD", "t,z", "HOLD", "y", "x", "READ"]
+    picture = how.recording.do[0].do[0]
+    assert picture.duration.quantity.to_pint_string() == "997 ms"
+    [scanner] = picture.settings
+    assert scanner.part == "scanner" and scanner.bidirectional.flag is False
+    assert not scanner.named and "scanner" not in [s.part for s in how.recording.settings]
+
+
+@pytest.mark.parametrize(("series", "lines"), [("Line 1->4", "None"), ("None", "Average")])
+def test_a_time_of_nobody_knows_what_stays_under_its_name(series, lines):
+    camera = NikonCamera(exposure_ms=997.0)
+    channels = [replace(scanned_channel(n, series, lines), camera=camera) for n in range(2)]
+    how = recorded(channels, stack(2, 3), {"T": 2, "Z": 3, "C": 2})
+    scanner = next(s for s in how.recording.settings if s.part == "scanner")
+    assert scanner.named[0].name == "Frame Time"
+
+
+def test_a_focus_lock_is_around_what_had_one_focus():
+    lock = FocusLock(offset=7959.0)
+    how = recorded([camera_channel(0, 3)], stack(2, 1), {"T": 2}, focus_lock=lock)
+    assert (how.recording.kind, how.recording.parts) == ("ROUTINE", ("stage",))
+    assert "7959" in how.recording.description and spine(how.recording)[1:3] == ["HOLD", "t"]
+    # Through a stack it was not at work all along.
+    how = recorded([camera_channel(0, 3)], stack(2, 3), {"T": 2, "Z": 3}, focus_lock=lock)
+    assert (how.recording.kind, how.recording.how) == ("BLOCK", "UNKNOWN")
+    routine, run = how.recording.do
+    assert routine.do is None and run.at.quantity.to_pint_string() == "0 s"
+
+
+def test_a_stimulation_ran_beside_the_pictures():
+    frames = replace(
+        stack(3, 1),
+        stimulated=((START + np.timedelta64(500, "ms"), START + np.timedelta64(700, "ms")),),
+    )
+    channel = camera_channel(0, 3)
+    how = recorded([channel], frames, {"T": 3}, pattern=("Polygon400", "Grid"))
+    run, pulse = how.recording.do
+    assert (pulse.role, how.recording.how) == ("MANIPULATION", "TOGETHER")
+    assert pulse.at.quantity.to_pint_string() == "500 ms"
+    assert pulse.duration.quantity.to_pint_string() == "200 ms"
+    assert pulse.settings[0].named[0].value.text == "Grid"
+    # It is a part of the instrument, and none of the pictures' light.
+    assert "dmd" in [e.id for e in how.recorded_with.light_path.elements]
+    assert "dmd" not in [s.part for s in run.settings]
+    # Without a part to name, or of one point among several, nothing is said.
+    assert recorded([channel], frames, {"T": 3}).recording.kind == "HOLD"
+    found = R.frames_of(frames, 0, {"T": 3, "P": 2}, ("t", "y", "x"))
+    assert found.stimulated == ()
+
+
+def test_what_moved_the_focus_is_named():
+    how = recorded([camera_channel(0, 3)], stack(1, 3), {"Z": 3}, z_device="Ti2 ZDrive")
+    stage = next(s for s in how.recording.settings if s.part == "stage")
+    assert [(each.name, each.value.text) for each in stage.named] == [("Z Drive", "Ti2 ZDrive")]

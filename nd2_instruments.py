@@ -15,7 +15,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from light_path import DISKS, camera_light, image_light, scanned_light
+from light_path import (
+    DISKS,
+    camera_light,
+    image_light,
+    scanned_light,
+    stimulation_light,
+)
 from nd2_metadata import NikonChannel, NikonScope
 from recorded import Light
 
@@ -80,6 +86,9 @@ class NikonAcquisition:
 
     def image_light(self) -> Light:
         return image_light(self.scope)
+
+    def stimulation_light(self) -> Light | None:
+        return stimulation_light(self.scope)
 
 
 def acquisition_of(scope: NikonScope) -> NikonAcquisition:

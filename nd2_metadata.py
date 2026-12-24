@@ -38,7 +38,7 @@ from typing import Any
 import numpy as np
 from mikro.api.schema import ObjectiveImmersion
 
-from nd2_text import PlaneText, loop_order, read_plane
+from nd2_text import FocusLock, PlaneText, loop_order, read_plane
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +138,9 @@ class NikonCamera:
     exposure_ms: float | None = None
     binning: str | None = None
     format: str | None = None
+    #: One pixel of its chip. Not how many there are: NIS counts those of the readout format,
+    #: 2400 across on a Kinetix that has 3200.
+    pixel_um: float | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +204,11 @@ class NikonScope:
     #: The axes the run went through, the slowest first ("T", "P", "C", "Z"), as far as NIS
     #: says: the only word on whether the channels changed at every plane or every stack.
     loops: tuple[str, ...] = ()
+    #: What moved the focus through a stack: "Ti2 ZDrive", "NIDAQ Piezo Z (name: Piezo Z)".
+    z_device: str | None = None
+    focus_lock: FocusLock | None = None
+    #: A digital mirror device beside the light path, and the pattern it had.
+    pattern: tuple[str | None, str] | None = None
 
     @property
     def immersion(self) -> ObjectiveImmersion | None:
@@ -339,18 +347,66 @@ def _per_channel(stated: Sequence[Any], count: int) -> list[Any]:
     return [first] * count if all(each == first for each in stated) else []
 
 
+#: Written as 2.934 um, behind a zoom of 0.4: its 7.3 um chip with the zoom already in it.
+_ZOOM_IN_PIXEL = "DS-Qi2"
+_SCAN_HEADS = ("Nikon A1", "Nikon AX", "Nikon C2")
+
+
+def odd_zoom(camera: NikonCamera | None) -> bool:
+    """Whether what NIS writes of this camera's pixel and of the zoom before it is no fact of
+    either."""
+    return camera is not None and _ZOOM_IN_PIXEL in f"{camera.name} {camera.family}"
+
+
+def _pixel_um(camera: Mapping[str, Any]) -> float | None:
+    """One pixel of the chip, from the width of the readout format in um and in pixels. A scan
+    head has a format too, but no pixels."""
+    if str(camera.get("CameraFamilyName")).startswith(_SCAN_HEADS):
+        return None
+    format_ = _get(camera, "FormatQuality", "Desc")
+    across = _items(_get(format_, "SensorPixels"))
+    wide = _items(_get(format_, "SensorMicrons"))
+    pixels, microns = (_positive(each[0]) if each else None for each in (across, wide))
+    if pixels is None or microns is None or _ZOOM_IN_PIXEL in str(camera.get("CameraUserName")):
+        return None
+    return round(microns / pixels, 2)
+
+
+def _dimmed(setting: Any) -> frozenset[str]:
+    """The laser engines an AOTF lets through, by name: "NIDAQ AOTF Multilaser (Omicron)"."""
+    names = _get(setting, "DeviceSetting") or {}
+    found = (
+        re.fullmatch(r".*\bAOTF Multilaser \((.+)\)", str(value))
+        for key, value in names.items()
+        if str(key).startswith("MultiLaserFullName")
+    )
+    return frozenset(each[1] for each in found if each)
+
+
+def _with_modulators(text: PlaneText, dimmed: frozenset[str]) -> PlaneText:
+    return dataclasses.replace(
+        text,
+        sources=tuple(
+            dataclasses.replace(each, modulator="AOTF") if each.name in dimmed else each
+            for each in text.sources
+        ),
+    )
+
+
 def _camera(setting: Any, stated_ms: float | None = None) -> NikonCamera | None:
     camera = _get(setting, "CameraSetting")
     if not isinstance(camera, Mapping):
         return None
     binning_x = _positive(_get(camera, "FormatQuality", "Desc", "BinningX"))
     binning_y = _positive(_get(camera, "FormatQuality", "Desc", "BinningY"))
+    family = _text(_get(camera, "CameraFamilyName"))
     result = NikonCamera(
         name=_text(_get(camera, "CameraUserName")),
-        family=_text(_get(camera, "CameraFamilyName")),
+        family=family,
         exposure_ms=_exposure_ms(setting, stated_ms),
         binning=f"{binning_x:g}x{binning_y:g}" if binning_x and binning_y else None,
         format=_text(_get(camera, "FormatQuality", "Desc", "FormatText")),
+        pixel_um=_pixel_um(camera),
     )
     return result if any(dataclasses.astuple(result)) else None
 
@@ -453,7 +509,7 @@ def read_channels(f: Any, tree: Mapping[str, Any] | None = None) -> list[NikonCh
                 emission_band=band,
                 camera=camera,
                 detector=detector,
-                text=texts[index] if texts else PlaneText(),
+                text=_with_modulators(texts[index], _dimmed(setting)) if texts else PlaneText(),
             )
         )
     return channels
@@ -480,6 +536,9 @@ def read_scope(f: Any, tree: Mapping[str, Any] | None = None) -> NikonScope:
             if flag not in modalities:
                 modalities.append(flag)
 
+    stack = z_stack(f)
+    said = read_plane(next(iter(plane_texts(f)), ""))
+
     def tuple_of(values: Any) -> tuple[float, ...] | None:
         return tuple(float(v) for v in values) if values else None
 
@@ -504,6 +563,9 @@ def read_scope(f: Any, tree: Mapping[str, Any] | None = None) -> NikonScope:
         modalities=tuple(modalities),
         camera=_camera(setting) if setting is not None else None,
         loops=loop_order(str((f.text_info or {}).get("description", ""))),
+        z_device=stack.device if stack else None,
+        focus_lock=said.focus_lock,
+        pattern=said.pattern,
     )
 
 
@@ -609,6 +671,8 @@ class FrameTable:
     z_um: np.ndarray
     #: ``(frame, x and y)``, NaN where the events table has no stage column.
     stage_um: np.ndarray = dataclasses.field(default_factory=lambda: np.empty((0, 2)))
+    #: When each stimulation began and ended, by the clock of `times`.
+    stimulated: tuple[tuple[np.datetime64, np.datetime64], ...] = ()
 
     @classmethod
     def of_loops(
@@ -656,7 +720,7 @@ def read_frame_table(f: Any) -> FrameTable:
     ``events()`` is the "Recorded Data" table: per frame, seconds since the run began and
     — on a system that reads its focus out — the absolute ``Z Coord [µm]``. Rows are keyed
     by their ``Index`` (the sequence index); rows for events that are not frames are
-    skipped. The absolute time of frame 0 anchors the relative ones. Should the table
+    skipped, but for when a stimulation began and ended. The absolute time of frame 0 anchors the relative ones. Should the table
     not cover every frame, the times come from each frame's metadata instead.
     """
     loops = list(f.loop_indices)
@@ -689,6 +753,7 @@ def read_frame_table(f: Any) -> FrameTable:
             if row < len(column) and _number(column[row]) is not None:
                 stage_um[seq, axis] = float(column[row])
 
+    stimulated: tuple[tuple[np.datetime64, np.datetime64], ...] = ()
     try:
         first = f.frame_metadata(0).channels[0].time
         if count and _positive(first.absoluteJulianDayNumber) and not np.isnan(relative).any():
@@ -698,6 +763,13 @@ def read_frame_table(f: Any) -> FrameTable:
             anchor = jdn_to_datetime64(first.absoluteJulianDayNumber)
             offsets_us = np.round((relative - relative[0]) * 1e6).astype("int64")
             times = anchor + offsets_us.astype("timedelta64[us]")
+            stimulated = tuple(
+                (
+                    anchor + np.timedelta64(round((begun - relative[0]) * 1e6), "us"),
+                    anchor + np.timedelta64(round((ended - relative[0]) * 1e6), "us"),
+                )
+                for begun, ended in _stimulations(list(table.get("Events", [])), seconds)
+            )
         else:
             for seq in range(count):
                 stamp = f.frame_metadata(seq).channels[0].time.absoluteJulianDayNumber
@@ -713,7 +785,24 @@ def read_frame_table(f: Any) -> FrameTable:
         logger.warning("%s frame(s) carry an impossible time; it is left out", int(absurd.sum()))
         times[absurd] = np.datetime64("NaT", "us")
 
-    return dataclasses.replace(FrameTable.of_loops(loops, times, z_um), stage_um=stage_um)
+    return dataclasses.replace(
+        FrameTable.of_loops(loops, times, z_um), stage_um=stage_um, stimulated=stimulated
+    )
+
+
+def _stimulations(events: Sequence[Any], seconds: Sequence[Any]) -> list[tuple[float, float]]:
+    """When each stimulation phase began and ended, in seconds since the run did."""
+    found: list[tuple[float, float]] = []
+    begun = None
+    for event, second in zip(events, seconds, strict=False):
+        if event == "Stimulation Phase Begin":
+            begun = _number(second)
+        elif event == "Stimulation Phase End" and begun is not None:
+            ended = _number(second)
+            if ended is not None and ended > begun:
+                found.append((begun, ended))
+            begun = None
+    return found
 
 
 # ---------------------------------------------------------------------------
@@ -782,6 +871,7 @@ __all__ = [
     "image_record",
     "jdn_to_datetime64",
     "nm",
+    "odd_zoom",
     "picture_metadata",
     "read_calibration",
     "read_channels",

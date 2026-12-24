@@ -5,11 +5,13 @@ The channels are shaped like the sample files' (``cluster.nd2`` for the A1,
 ``1_noadd_020.nd2`` for the spinning disk), and the prose is theirs.
 """
 
+from dataclasses import replace
+
 import pytest
 
 import nd2_instruments as I
 from nd2_metadata import NikonCamera, NikonChannel, NikonDetector, NikonScope
-from nd2_text import read_plane
+from nd2_text import FilterSlot, read_plane
 
 OBJECTIVE = {
     "objective_name": "Plan Apo λ 60x Oil",
@@ -159,6 +161,7 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
     elements, set_, hops = light(channel)
     assert stations(hops["EXCITATION"]) == [
         "laser-594",
+        "modulator-594",
         "csu-dm",
         "disk",
         "turret1",
@@ -174,7 +177,10 @@ def test_a_spinning_disk_channel_crosses_the_disk_both_ways():
         "csu-ba",
         "camera",
     ]
-    assert set_["laser-594"]["intensity"].number == 0.23
+    # The head gave all it had, and 23 % of that was let through; by what is not said.
+    assert set_["laser-594"]["intensity"].number == 1.0
+    assert set_["modulator-594"]["transmission"].number == 0.23
+    assert (elements["modulator-594"].label, elements["modulator-594"].subkind) == (None, None)
     [slot] = elements["csu-dm"].slots
     assert (slot.name, slot.holds) == ("2", None)
     assert elements["csu-ba"].slots[0].holds.label == "Texas Red HYQ (Em)"
@@ -247,3 +253,108 @@ def test_a_scan_heads_frame_time_is_no_exposure():
     _, set_, _ = light(a1_channel())
     assert set_["scanner"]["named"]["Frame Time"].quantity.to_pint_string() == "997 ms"
     assert "exposure" not in set_["ch2"]
+
+
+def camera_channel(text, *flags, **camera):
+    return NikonChannel(
+        0,
+        "one",
+        None,
+        600.0,
+        None,
+        modalities=flags or ("fluorescence",),
+        camera=NikonCamera(name="Andor DU-897", **camera),
+        text=text if not isinstance(text, str) else read_plane(text),
+    )
+
+
+def test_an_aotf_lets_through_what_the_engine_states_as_power():
+    text = read_plane(
+        "NIDAQ, Shutter(Omicron): Active\nNIDAQ, MultiLaser(Omicron):\n"
+        "     Line:1; ExW:405; Power: 30.0; On"
+    )
+    text = replace(text, sources=tuple(replace(s, modulator="AOTF") for s in text.sources))
+    elements, set_, hops = light(camera_channel(text))
+    assert stations(hops["EXCITATION"])[:2] == ["laser-405", "aotf-405"]
+    assert elements["aotf-405"].subkind == "AOM"
+    # What the laser itself gave is not said.
+    assert set_["laser-405"] == {} and set_["aotf-405"]["transmission"].number == 0.3
+
+
+def test_a_lamps_voltage_is_only_taken_for_its_intensity():
+    said = "Sola, Shutter(Sola): Active\nSola, Illuminator(Sola) Voltage: 50.0"
+    _, set_, _ = light(camera_channel(said))
+    intensity = set_["lamp"]["intensity"]
+    assert (intensity.number, intensity.known_by) == (0.5, "INFERRED")
+    assert "scale to 100" in intensity.reason
+    # Of the stand's own lamp nobody says how far it goes.
+    said = "Nikon Ti, Shutter(DIA): Active\nNikon Ti, Illuminator(Illuminator-DIA) Voltage: 5.5"
+    _, set_, _ = light(camera_channel(said, "brightfield"))
+    assert set_["lamp"] == {}
+
+
+def test_light_from_behind_crosses_the_polarizer_and_the_condenser():
+    said = (
+        "Nikon Ti2, Shutter(DIA LED): Active\nNikon Ti2, Illuminator(DIA) Iris intensity: 3.0\n"
+        "Condenser: 5 (OPEN)\nPolarizer, position: In"
+    )
+    elements, set_, hops = light(camera_channel(said, "brightfield"))
+    way = stations(hops["ILLUMINATION"])
+    assert way[:4] == ["lamp", "polarizer", "condenser", "stage"]
+    assert elements["condenser"].slots[0].holds is None
+    # A lamp with a setting that is no power would not be said to have been on.
+    assert set_["lamp"]["stated"]["iris"].value.number == 3.0 and len(set_["lamp"]) == 1
+    # They stand on the other side of the sample from an epi channel's light.
+    elements, _, _ = light(camera_channel(said))
+    assert not {"polarizer", "condenser"} & set(elements)
+
+
+def test_the_camera_and_what_stands_before_it():
+    said = (
+        "Readout Speed: 10 MHz\nConversion Gain: Gain 3\nTemperature: -79.7\u00b0C\n"
+        "Vertical Shift Speed: 3.3 \u00b5s\nSoftware Gain: 1.0"
+    )
+    elements, set_, hops = light(camera_channel(said, pixel_um=13.0), zoom=1.5)
+    named = set_["camera"]["named"]
+    assert named["Readout Speed"].quantity.to_pint_string() == "10 MHz"
+    assert named["Conversion Gain"].text == "Gain 3"
+    assert named["Software Gain"].number == 1.0
+    assert named["Temperature"].known_by == "MEASURED"
+    assert elements["camera"].nominal.pixel_size.to_pint_string() == "13 \u03bcm"
+    assert elements["relay-lens"].nominal.magnification == 1.5
+    assert ("relay-lens", "camera") in hops["EMISSION"]
+
+
+def test_no_temperature_is_exactly_zero():
+    assert read_plane("Temperature: 0.0\u00b0C").camera_celsius is None
+
+
+def test_the_tirf_mirror_stands_before_the_turret():
+    said = "Nikon Ti, FilterChanger(Turret1): 3 (TIRF)\nTIRFMirror State: {}\nTIRFPosition Position: 2290.0"
+    _, set_, hops = light(camera_channel(said.format("On")))
+    assert stations(hops["EXCITATION"])[:2] == ["tirf-mirror", "turret1"]
+    assert set_["tirf-mirror"]["named"]["Position"].number == 2290.0
+    elements, _, _ = light(camera_channel(said.format("Off")))
+    assert "tirf-mirror" not in elements
+
+
+@pytest.mark.parametrize(
+    ("label", "band"),
+    [
+        ("680/42", (659.0, 701.0)),
+        ("ET600/50", (575.0, 625.0)),
+        ("ET455/50m", (430.0, 480.0)),
+        ("405/488", None),
+        ("96372 - GFP-4050B", None),
+        ("FF409/493/573", None),
+        (None, None),
+    ],
+)
+def test_a_filter_named_after_its_band(label, band):
+    assert FilterSlot("Nikon Ti2", "EM Wheel1", "4", label).band_nm == band
+
+
+def test_a_wheels_filter_has_its_band():
+    elements, _, _ = light(camera_channel("Nikon Ti2, FilterChanger(EM Wheel1): 4 (680/42)"))
+    [band] = elements["em-wheel1-4"].nominal.bands
+    assert (band.min.to_pint_string(), band.max.to_pint_string()) == ("659 nm", "701 nm")

@@ -5,7 +5,8 @@ the order of the blocks here:
 
     a camera, λ before Z    timepoints > channels in turn > planes > one read of the picture
     a camera, Z before λ    timepoints and planes > channels in turn > one read of the picture
-    a point scanner         timepoints and planes > lines > pixels > detectors together
+    a point scanner         timepoints and planes > one picture > lines > pixels > detectors
+                            together
     … "Line" series         timepoints and planes > lines > channels in turn > pixels > detector
 
 What every channel had alike is held around it all, with where the stage was; what one had of
@@ -25,14 +26,19 @@ from mikro.api.schema import (
     ClaimInput,
     ClaimKind,
     Combination,
+    HoldInput,
+    HoldRole,
+    KnownBy,
     LightPathInstrumentInput,
     ReadInput,
+    RoutineInput,
     SumValueInput,
 )
 
 from light_path import excitation_of
 from nd2_instruments import NikonAcquisition
 from nd2_metadata import FrameTable, NikonChannel, Position, um
+from nd2_text import FocusLock
 from recorded import (
     IN_TURN,
     MEAN,
@@ -61,6 +67,7 @@ from recorded import (
     share,
     steady,
     timed,
+    word,
 )
 
 logger = logging.getLogger(__name__)
@@ -92,6 +99,8 @@ class Frames:
     #: The focus in um, over the axes.
     focus: np.ndarray | None = None
     started_at: datetime.datetime | None = None
+    #: When each stimulation began, and how long it took, in seconds since `started_at`.
+    stimulated: tuple[tuple[float, float], ...] = ()
 
 
 def utc(stamp: np.datetime64) -> datetime.datetime:
@@ -132,8 +141,18 @@ def frames_of(
         return Frames(axes, None, kept)
     first = known.min()
     since = (times - first) / np.timedelta64(1, "us") * 1e-6
+    # Of several points it does not say which were stimulated.
+    alone = int(sizes.get("P", 1)) == 1
+    second = np.timedelta64(1, "s")
     return Frames(
-        axes, grid(np.where(np.isnat(times), np.nan, since)), kept, utc(first)
+        axes,
+        grid(np.where(np.isnat(times), np.nan, since)),
+        kept,
+        utc(first),
+        tuple(
+            (float((begun - first) / second), float((ended - begun) / second))
+            for begun, ended in (table.stimulated if alone else ())
+        ),
     )
 
 
@@ -270,7 +289,9 @@ def recorded(
     """
     lights = acquisition.lights(channels)
     stated = _claims(channels, lights, packed)
-    path, lights = combine(lights)
+    stimulation = acquisition.stimulation_light() if frames.stimulated else None
+    path, lights = combine([*lights, stimulation])
+    stimulation = lights.pop()
     around_all: Set = {
         "stage": {
             name: value
@@ -282,6 +303,8 @@ def recorded(
             if value is not None
         }
     }
+    if "z" in frames.axes and acquisition.scope.z_device:
+        around_all["stage"]["named"] = {"Z Drive": word(acquisition.scope.z_device)}
     if path is None:
         plain = acquisition.image_light()
         path, around_all = plain.path, merged([plain.set, around_all])
@@ -330,6 +353,8 @@ def recorded(
             do, order = [over([line], in_turn(lines), IN_TURN)], None
         else:
             blocks = [over([line], each) for each in lines]
+            if len(steps) == 1 and times == 1:
+                blocks = [_picture(blocks[0], around_all, kinds)]
             do = in_turn(
                 [_looped(inner, b, None, None, turned=descending_z) for b in blocks]
             )
@@ -338,9 +363,67 @@ def recorded(
     if starts is not None:
         starts = np.nanmin(starts.reshape(*starts.shape[: len(outer)], -1), axis=-1)
     tree = _looped(outer, do, order, starts, turned=descending_z)
-    return Recorded(
-        instrument(path), around(around_all, kinds, tree), frames.started_at, stated
+    recording = around(around_all, kinds, tree)
+    if stimulation is not None:
+        recording = _stimulated(recording, frames.stimulated, stimulation, kinds)
+    if (lock := acquisition.scope.focus_lock) is not None and "stage" in kinds:
+        recording = _locked(recording, lock, "z" in frames.axes, frames.started_at is not None)
+    return Recorded(instrument(path), recording, frames.started_at, stated)
+
+
+def _picture(lines: Block, around_all: Set, kinds: Mapping[str, str]) -> Block:
+    """The lines of one picture, and how long the scan head took for them. Its settings go from
+    ``around_all`` to there. Of lines taken several times, or channel by channel, NIS does not
+    say whether its time is that of all of them: there it stays a setting under its own name."""
+    scanner = around_all.get("scanner", {})
+    named = dict(scanner.get("named", {}))
+    took = named.pop("Frame Time", None)
+    own = {"scanner": {name: value for name, value in scanner.items() if name != "named"}}
+    if named:
+        own["scanner"]["named"] = named
+    held = settings(own, kinds)
+    if took is None or not held:
+        return lines
+    del around_all["scanner"]
+    return HoldInput(settings=held, duration=took, do=(lines,))
+
+
+def _stimulated(
+    recording: Block,
+    stimulated: Sequence[tuple[float, float]],
+    light: Light,
+    kinds: Mapping[str, str],
+) -> Block:
+    """The recording, and beside it what the sample was stimulated with, and when."""
+    lit = {part: own for part, own in light.set.items() if kinds[part] == "MODULATOR"}
+    holds = [
+        HoldInput(
+            role=HoldRole.MANIPULATION,
+            settings=settings(lit, kinds),
+            at=constant(seconds(round(begun, 6)), KnownBy.MEASURED),
+            duration=constant(seconds(round(took, 6)), KnownBy.MEASURED),
+        )
+        for begun, took in stimulated
+    ]
+    return grouped([grouped(recording, at=constant("0 s")), *holds], TOGETHER)
+
+
+def _locked(recording: Block, lock: FocusLock, stack: bool, dated: bool) -> Block:
+    """The recording, with the Perfect Focus System that was on. It holds one focus, so through
+    a stack it cannot have been at work all along, and NIS does not say when it was."""
+    description = "The Perfect Focus System was on"
+    if lock.offset is not None and lock.offset >= 0:
+        description += f", at an offset of {lock.offset:g}"
+    routine = RoutineInput(
+        name="Perfect Focus",
+        parts=("stage",),
+        description=f"{description}.",
+        do=None if stack else (recording,),
     )
+    if not stack:
+        return routine
+    first = grouped(recording, at=constant("0 s")) if dated else recording
+    return grouped([routine, first], UNKNOWN)
 
 
 #: What NIS calls what it did with a line it scanned several times.

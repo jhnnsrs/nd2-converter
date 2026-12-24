@@ -49,7 +49,7 @@ of a scan head whether its channels were a series. That is the order of the bloc
 | `λ` before `Z` | timepoints, channels in turn, planes, one read of the picture |
 | `Z` before `λ` | timepoints and planes, channels in turn, one read of the picture |
 | no `λ` for several channels | the same, in an order that is not known |
-| Channel Series Mode: None | timepoints and planes, lines, pixels, detectors together |
+| Channel Series Mode: None | timepoints and planes, one picture, lines, pixels, detectors together |
 | Channel Series Mode: Line | timepoints and planes, lines, channels in turn, pixels, detector |
 
 - **Only what the file states is there.** An image NIS calculated (spectral unmixing) names no
@@ -60,7 +60,15 @@ of a scan head whether its channels were a series. That is the order of the bloc
   taken top-down is turned over, and its loop says that it ran the other way.
 - **Lines scanned several times** are a loop the data does not show. It says whether they were
   averaged or integrated.
-- **A scan head's exposure** is the time a frame took: a setting of the scanner, not a read.
+- **A scan head's exposure** is the time a frame took: how long the scanner was held for the
+  lines of one picture. Where the channels were a series, or lines were scanned several times,
+  NIS does not say whether that is the time of all of them, and it stays a setting of the
+  scanner ("Frame Time"). No file says how long a pixel took.
+- **The Perfect Focus System** that was on is a routine of the stage around the recording, or
+  beside it where there is a stack: it holds one focus, so it was not at work all along.
+- **A stimulation** in the events table is what the sample was manipulated with, beside the
+  recording, with when it began and how long it took. Only where the file names what did it (a
+  digital mirror device), and not of a run over several points: it does not say whose it was.
 - **Wavelengths** NIS states of a channel without a part that shows them are what the file
   claims (`stated`).
 - **Not told apart:** a run set to skip a channel at some timepoints or planes. NIS writes
@@ -72,8 +80,17 @@ NIS keeps part of this in prose alone, which `nd2_text.py` reads:
   were on and their power. Where the text names none, a laser system's lines come from the
   filter path. A brightfield, DIC or phase channel is lit from behind the sample, so an epi
   source left on is not its light.
+- **What a power is of.** An engine NIS calls an "AOTF Multilaser" states what the AOTF let
+  through, so that is a part of its own behind each line, and an LU-NV states the laser head's
+  output beside it. An A1 only says "Laser Power", which stays with the laser. A Sola's
+  voltage on a scale to 100 is taken for its intensity, and marked as inferred.
+- **The camera** has its settings under NIS's names, the temperature it had, and the size of
+  its pixel. Not that of a DS-Qi2, which NIS writes with the zoom already in it. Not how many
+  pixels either: NIS counts those of the readout format.
+- **Between them** stand the TIRF mirror, a zoom lens before the camera, and for light from
+  behind the polarizer and the condenser, where the file has them.
 - **Filter turrets and wheels** are changers: the slot each stood at, and the filter in it
-  where the user named it. A changer whose name does not say where in the light it stands
+  where the user named it, with its band where it is named after that ("680/42"). A changer whose name does not say where in the light it stands
   ("Filter2") is left to the acquisition metadata, which keeps the text verbatim.
 
 The channels' modality flags decide how the path is read (`nd2_instruments.py`). There is no

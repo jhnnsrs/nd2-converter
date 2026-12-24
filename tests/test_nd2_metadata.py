@@ -168,3 +168,40 @@ def test_the_record_is_json_whatever_nd2_hands_back():
     assert record["experiment"][0]["device"] == "Ti2 ZDrive"
     assert record["metadata"] == {"value": 1.5, "nan": None}
     assert record["attributes"] == {"widthPx": 32}
+
+
+def test_a_stimulation_is_no_frame_but_has_its_times():
+    first = SimpleNamespace(
+        channels=[SimpleNamespace(time=SimpleNamespace(absoluteJulianDayNumber=2461322.0, relativeTimeMs=0.0))]
+    )
+    nan = float("nan")
+    f = SimpleNamespace(
+        loop_indices=[{"T": 0}, {"T": 1}],
+        events=lambda orient: {
+            "Index": [0, nan, nan, 1, nan],
+            "Time [s]": [0.5, 2.0, 3.0, 4.0, 5.0],
+            "Events": [nan, "Stimulation Phase Begin", "Stimulation Phase End", nan, "Stimulation Phase Begin"],
+        },
+        frame_metadata=lambda seq: first,
+    )
+    [(begun, ended)] = N.read_frame_table(f).stimulated  # one that never ended has no length
+    assert begun - N.jdn_to_datetime64(2461322.0) == np.timedelta64(1_500_000, "us")
+    assert ended - begun == np.timedelta64(1, "s")
+
+
+def test_the_pixel_of_a_camera():
+    def camera(name, family, pixels, microns):
+        desc = {"SensorPixels": {"0": pixels, "1": pixels}, "SensorMicrons": {"0": microns, "1": microns}}
+        said = {"CameraUserName": name, "CameraFamilyName": family, "FormatQuality": {"Desc": desc}}
+        return N._camera({"CameraSetting": said}).pixel_um
+
+    assert camera("Kinetix, A23J723006", "Kinetix", 2400, 15600) == 6.5
+    assert camera("Camera Nikon DS-Qi2", "Nikon DS-Qi2 Zoom", 4908, 14400) is None
+    assert camera("Nikon A1plus", "Nikon A1", 512, 12727) is None
+    assert camera("Kinetix, A23J723006", "Kinetix", -1, -1) is None
+
+
+def test_which_engines_an_aotf_dims():
+    devices = {"MultiLaserFullName0": "NIDAQ AOTF Multilaser (Omicron)", "MultiLaserFullName1": "LU-N3/N4 MultiLaser"}
+    assert N._dimmed({"DeviceSetting": devices}) == {"Omicron"}
+    assert N._dimmed(None) == frozenset()

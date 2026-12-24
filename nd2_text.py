@@ -28,7 +28,57 @@ _ENGINE = re.compile(r"MultiLaser\((?P<name>[^)]*)\):$")
 _OLD_ENGINE = re.compile(r"(?P<name>\w+ Lasers) \(active\):$")
 _LINE = re.compile(
     r"Line:\s*\d+;\s*ExW:\s*(?P<nm>[\d.]+)(?:;\s*Power:\s*(?P<power>[\d.]+))?;\s*(?P<state>On|Active)\b"
+    r"(?:.*;\s*Head Power:\s*(?P<head>[\d.]+))?"
 )
+_ILLUMINATOR = re.compile(
+    r"Illuminator\((?P<name>[^)]*)\) (?P<what>Voltage|Iris intensity): (?P<value>[\d.]+)$"
+)
+_PATTERN = re.compile(r"DMD\([^)]*\) pattern:\s*(?P<pattern>.*\S)$")
+_FOCUS_LOCK = re.compile(r"(?P<name>PFS(?:-S)?), (?P<what>state|offset): (?P<value>\S+)$")
+_CONDENSER = re.compile(r"Condenser: (?P<slot>\d+)(?: \((?P<label>.*)\))?$")
+_TIRF = re.compile(r"TIRF(?P<what>Mirror State|Position Position): (?P<value>\S+)$")
+_SAID = re.compile(r"(?P<name>[A-Z][\w ]*?): ?(?P<value>.*\S)$")
+_QUANTITY = re.compile(r"(-?[\d.]+) ?(MHz|kHz|ms|µs|us|°C)$")
+_UNITS = {"µs": "us", "°C": "degC"}
+
+#: What NIS says of how a camera was set, by its own names; the exposure, the binning and the
+#: gain have fields of their own.
+CAMERA_SAYS = frozenset(
+    (
+        "Bit Depth",
+        "Brightness",
+        "Calibrated Gain",
+        "Camera Mode",
+        "Contrast Gain",
+        "Conversion Gain",
+        "Denoising",
+        "Hardware Gain",
+        "Hardware Offset",
+        "Hue",
+        "Low Light Mode",
+        "Readout Mode",
+        "Readout Rate",
+        "Readout Speed",
+        "Saturation",
+        "Scan Mode",
+        "Scene Mode",
+        "Sensor Mode",
+        "Sharpness",
+        "Software Gain",
+        "Spurious Noise Filter",
+        "Trigger Mode",
+        "Vertical Clock Voltage Amplitude",
+        "Vertical Shift Speed",
+        "Visual Gain",
+        "WB Blue",
+        "WB Red",
+    )
+)
+
+# A filter named after what it lets through, by centre and width: "ET600/50", "680/42",
+# "ET455/50m". Two lines ("405/488") are no band.
+_BAND = re.compile(r"(?:[A-Z]{2,3})?(\d{3})/(\d{2,3})(?:m|x|bp)?", re.IGNORECASE)
+_WIDEST_NM = 150
 _GAIN = re.compile(r"(?:Multiplier|Gain):\s*([\d.]+)x?$")
 _BRACED = re.compile(r"\{(?P<name>[^}]+)\}:\s*(?P<value>[^\t]*\S)")
 _LOOPS = re.compile(r"^\s*Dimensions:\s*(.+)$", re.MULTILINE)
@@ -53,7 +103,16 @@ class FilterSlot:
 
     @property
     def empty(self) -> bool:
-        return (self.label or "").lower() == "empty"
+        return (self.label or "").lower() in ("empty", "open")
+
+    @property
+    def band_nm(self) -> tuple[float, float] | None:
+        """What it lets through, where that is what it is called."""
+        found = _BAND.fullmatch(self.label or "")
+        if not found:
+            return None
+        centre, width = float(found[1]), float(found[2])
+        return (centre - width / 2, centre + width / 2) if width <= _WIDEST_NM else None
 
     @property
     def place(self) -> str | None:
@@ -81,6 +140,12 @@ class LightSource:
     laser: bool = False
     wavelength_nm: float | None = None
     intensity_percent: float | None = None
+    #: The laser's own output, where the power above is what was let through of it.
+    head_percent: float | None = None
+    #: What let that much through, where NIS names it: "AOTF".
+    modulator: str | None = None
+    #: How a lamp was turned up, on scales NIS gives no unit of: "Voltage", "Iris intensity".
+    dials: tuple[tuple[str, float], ...] = ()
 
     @property
     def transmits(self) -> bool:
@@ -96,8 +161,18 @@ class ScanText:
     series: str | None = None
     bidirectional: bool | None = None
     speed: float | None = None
+    #: The mirrors it scanned with: "Galvano", "Resonant".
+    mirrors: str | None = None
     average_mode: str | None = None
     average_count: int = 0
+
+
+@dataclass(frozen=True)
+class FocusLock:
+    """The Perfect Focus System, while it was on."""
+
+    name: str = "PFS"
+    offset: float | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +185,20 @@ class PlaneText:
     gain: float | None = None
     dichroic: str | None = None
     scan: ScanText = ScanText()
+    #: How the camera was set, by NIS's names: a number, a quantity ("10 MHz") or a word.
+    camera: tuple[tuple[str, float | str], ...] = ()
+    #: What the camera's chip was cooled to, in °C.
+    camera_celsius: float | None = None
+    #: The spinning disk's turns a minute, and the slit or pinhole of a swept-field unit.
+    disk_rpm: float | None = None
+    aperture: str | None = None
+    #: Where the TIRF illuminator's mirror stood, on its motor's scale, while it was in.
+    tirf_position: float | None = None
+    condenser: FilterSlot | None = None
+    polarizer: bool = False
+    #: A digital mirror device, and the pattern it had: ("Polygon400", "Grid").
+    pattern: tuple[str | None, str] | None = None
+    focus_lock: FocusLock | None = None
 
 
 def loop_order(description: str) -> tuple[str, ...]:
@@ -132,6 +221,12 @@ def read_plane(text: str) -> PlaneText:
     lines: list[LightSource] = []
     gain = None
     braced: dict[str, str] = {}
+    dials: dict[tuple[str | None, str], dict[str, float]] = {}
+    camera: dict[str, float | str] = {}
+    said: dict[str, str] = {}
+    lock: dict[str, str] = {}
+    tirf: dict[str, str] = {}
+    condenser = pattern = None
 
     for raw in text.splitlines():
         line = re.sub(r"^(Microscope|Camera) Settings:\s*", "", raw.strip())
@@ -142,7 +237,11 @@ def read_plane(text: str) -> PlaneText:
         if found := _LINE.match(line):
             lines.append(
                 LightSource(
-                    "", True, float(found["nm"]), float(found["power"] or 0) or None
+                    "",
+                    True,
+                    float(found["nm"]),
+                    float(found["power"] or 0) or None,
+                    float(found["head"] or 0) or None,
                 )
             )
         elif found := _ENGINE.search(line):
@@ -158,17 +257,84 @@ def read_plane(text: str) -> PlaneText:
             filters.append(FilterSlot(owner(found), name, found["slot"], label))
         elif found := _GAIN.match(line):
             gain = float(found[1])
+        elif found := _ILLUMINATOR.search(line):
+            own = dials.setdefault((owner(found), found["name"]), {})
+            own[found["what"]] = float(found["value"])
+        elif found := _PATTERN.search(line):
+            pattern = (owner(found), found["pattern"])
+        elif found := _FOCUS_LOCK.match(line):
+            lock |= {"name": found["name"], found["what"]: found["value"]}
+        elif found := _CONDENSER.match(line):
+            label = (found["label"] or "").strip() or None
+            condenser = FilterSlot(None, "Condenser", found["slot"], label)
+        elif found := _TIRF.match(line):
+            tirf[found["what"]] = found["value"]
+        elif (found := _SAID.match(line)) and found["name"] in CAMERA_SAYS:
+            camera.setdefault(found["name"], _spelled(found["value"]))
         else:
+            name, _, value = line.partition(": ")
+            said.setdefault(name, value)
             for found in _BRACED.finditer(line):
                 # The stimulation settings further down use the same names.
                 braced.setdefault(found["name"], found["value"])
     return PlaneText(
         tuple(filters),
-        tuple(_open_sources(shutters, engines)),
+        tuple(_dialled(each, dials) for each in _open_sources(shutters, engines)),
         gain,
         braced.get("First Dichroic Mirror"),
         _scan(braced),
+        camera=tuple(camera.items()),
+        camera_celsius=_celsius(said.get("Temperature")),
+        disk_rpm=_float(said.get("CSU, RPM")),
+        aperture=said.get("Aperture Position"),
+        tirf_position=_float(tirf.get("Position Position"))
+        if tirf.get("Mirror State") == "On"
+        else None,
+        condenser=condenser,
+        polarizer=said.get("Polarizer, position") == "In",
+        pattern=pattern,
+        focus_lock=FocusLock(lock["name"], _float(lock.get("offset")))
+        if lock.get("state") == "On"
+        else None,
     )
+
+
+def _float(value: str | None) -> float | None:
+    try:
+        return float(value or "")
+    except ValueError:
+        return None
+
+
+def is_quantity(value: float | str) -> bool:
+    """Whether `PlaneText.camera` says this in a unit."""
+    return isinstance(value, str) and bool(re.fullmatch(r"-?[\d.]+ (MHz|kHz|ms|us)", value))
+
+
+def _spelled(value: str) -> float | str:
+    """What a setting was: a number, a quantity in units mikro reads, or a word."""
+    if found := _QUANTITY.match(value):
+        return f"{float(found[1]):.12g} {_UNITS.get(found[2], found[2])}"
+    number = _float(value)
+    return value if number is None else number
+
+
+def _celsius(value: str | None) -> float | None:
+    """The chip's temperature; a camera that does not know it says exactly zero."""
+    found = _QUANTITY.match(value or "")
+    return float(found[1]) or None if found and found[2] == "°C" else None
+
+
+def _dialled(
+    source: LightSource, dials: dict[tuple[str | None, str], dict[str, float]]
+) -> LightSource:
+    """The source, and how it was turned up. The stand's lamp goes by "DIA", "DIA LED" or
+    "Illuminator-DIA"; any other by the name of its shutter."""
+    dia = "dia" in source.name.lower()
+    for (_, name), own in dials.items():
+        if name == source.name or (dia and "dia" in name.lower()):
+            return replace(source, dials=tuple(own.items()))
+    return source
 
 
 def _scan(said: dict[str, str]) -> ScanText:
@@ -179,6 +345,7 @@ def _scan(said: dict[str, str]) -> ScanText:
         series=said.get("Channel Series Mode"),
         bidirectional=(not direction.startswith("one")) if direction else None,
         speed=float(speed[0]) if speed else None,
+        mirrors=said.get("Scanner Selection"),
         average_mode=said.get("Line Average Mode"),
         average_count=int(count) if count.isdigit() else 0,
     )

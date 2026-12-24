@@ -23,7 +23,7 @@ KNOWN: dict[tuple[str, str], str] = {
     ("dims_rgb_*c2*", "images"): "each colour picture is a dataset of its own; Bio-Formats gives one image of both",
     ("t?p3*", "stage_um.*"): "a stage at exactly (0, 0) was not read out",
     ("t1t1t1p3c3z5.nd2", "stage_um.*"): "as above",
-    ("*audrosophila.nd2", "channel.*.exposure_ms"): "a scan head's frame time is no exposure: it is sent as `frame-time`",
+    ("*audrosophila.nd2", "channel.*.exposure_ms"): "a scan head's frame time is no exposure: it is how long a picture was scanned",
     ("cluster.nd2", "channel.*.exposure_ms"): "as above",
     ("jonas_*Exception*", "objective.*"): "this old file states it in prose only, or as -1",
     ("jonas_*Exception*", "channel.*.emission_nm"): "as above",
