@@ -315,7 +315,7 @@ def test_the_camera_and_what_stands_before_it():
     assert named["Conversion Gain"].text == "Gain 3"
     assert named["Software Gain"].number == 1.0
     assert named["Temperature"].known_by == "MEASURED"
-    assert elements["camera"].nominal.pixel_size.to_pint_string() == "13 \u03bcm"
+    assert elements["camera"].nominal.pixel_size.to_pint_string() == "13 \u00b5m"
     assert elements["relay-lens"].nominal.magnification == 1.5
     assert ("relay-lens", "camera") in hops["EMISSION"]
 

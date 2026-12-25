@@ -175,7 +175,7 @@ def test_the_focus_of_a_stack_is_only_what_was_read_out():
     assert stage.z is None and stage.x is not None
     flat = recorded([camera_channel(0, 3)], table([{}], [0]), {})
     stage = next(s for s in flat.recording.settings if s.part == "stage")
-    assert stage.z.quantity.to_pint_string() == "5 μm"
+    assert stage.z.quantity.to_pint_string() == "5 µm"
 
 
 def test_a_long_run_says_its_focus_per_turn():
