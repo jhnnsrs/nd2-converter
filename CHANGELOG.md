@@ -2,6 +2,47 @@
 
 <!-- version list -->
 
+## v1.0.0 (2026-12-25)
+
+### Build System
+
+- Need the released mikro 17 and arkitekt 19.10
+  ([`8869301`](https://github.com/jhnnsrs/nd2-converter/commit/88693019a025db7e1be6d4a52837a88a6c29d506))
+
+### Chores
+
+- The shared recording helpers know a routine
+  ([`9937dff`](https://github.com/jhnnsrs/nd2-converter/commit/9937dff463728ba0f8072b9c1ac2a25245d9462a))
+
+- The shared recording helpers know what was stated
+  ([`c12ffad`](https://github.com/jhnnsrs/nd2-converter/commit/c12ffad1643868ab1982549c7beb581a0b7372e8))
+
+### Features
+
+- A dataset is recorded with one instrument, whatever goes through it
+  ([`8597e25`](https://github.com/jhnnsrs/nd2-converter/commit/8597e25d6838c3ce0385918a9ee5d2b9f1956d56))
+
+- An image says once what it was recorded with, and how
+  ([`dc38bcf`](https://github.com/jhnnsrs/nd2-converter/commit/dc38bcfe8beb44800ebac2377cf214a1ed37ec1a))
+
+- The recording has what NIS says beside the light and the slots
+  ([`a5b665a`](https://github.com/jhnnsrs/nd2-converter/commit/a5b665a2a4c365fe9ae21afd63c728554fb302b4))
+
+- What the makers' data sheets say of a part fills what the file leaves open
+  ([`a1d2951`](https://github.com/jhnnsrs/nd2-converter/commit/a1d29512c1c0a6200a81823b5616b7e8109e9481))
+
+- **recording**: Averaged and integrated lines say which they were
+  ([`6725e54`](https://github.com/jhnnsrs/nd2-converter/commit/6725e54d47172abe586d274da06f9aefbbc5bf65))
+
+### Testing
+
+- The micro sign kanne writes
+  ([`42a7f5c`](https://github.com/jhnnsrs/nd2-converter/commit/42a7f5c41e269f97392507dff4fbf0019a57ce0f))
+
+- The shared harness takes derived datasets
+  ([`07082cd`](https://github.com/jhnnsrs/nd2-converter/commit/07082cd09103ba9d85d654569c4703ed6353715f))
+
+
 ## v0.2.0 (2026-12-22)
 
 ### Bug Fixes
