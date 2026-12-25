@@ -11,6 +11,7 @@ converters share that code, and the rule it serves.
     ONE LAYER PER CHANNEL. The only exception is a packed RGB(A) pixel.
 """
 
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -671,3 +672,20 @@ def test_a_mosaic_is_planned_from_the_header():
     assert not M.planned_mosaic(header(30), long_grid, scope, calibration)
     # Nor without a calibration to size the fields by.
     assert not M.planned_mosaic(header(4), grid, scope, Calibration(None, None, None))
+
+
+def test_the_record_goes_on_the_file_under_the_name_the_dataset_links_to():
+    """What the file says of a point is the file's: found over the dataset's source file."""
+    calls = []
+    context = SimpleNamespace(
+        f=SimpleNamespace(attributes=None, text_info={}, experiment=[], metadata=None),
+        file=SimpleNamespace(id="7", name="x.nd2"),
+        acquisition=SimpleNamespace(scope=NikonScope(), instrument=SimpleNamespace(key="nikon.generic")),
+        descending_z=True,
+    )
+    M.keep_record(_RecordingMikro(calls), context, Position(1, "A01", 1.0, 2.0, 3.0), None, "P1", None, "no scale")
+    [(call, said)] = calls
+    assert call == "set_file_metadata"
+    assert (said["file"], said["series_identifier"], said["format"]) == ("7", "P1", "nikon-nd2")
+    record = json.loads(said["metadata_string"])
+    assert (record["scale_note"], record["z_order"]) == ("no scale", "reversed from top-down")

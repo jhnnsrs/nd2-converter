@@ -806,7 +806,7 @@ def _stimulations(events: Sequence[Any], seconds: Sequence[Any]) -> list[tuple[f
 
 
 # ---------------------------------------------------------------------------
-# The record on the image anchor
+# The record kept with the file
 # ---------------------------------------------------------------------------
 
 
@@ -841,8 +841,8 @@ def image_record(
     rgb_channel: int | None = None,
     **notes: Any,
 ) -> str:
-    """NIS's own record of the run, as the JSON the image anchor's acquisition metadata
-    takes: nd2's typed metadata, the experiment's loops, the attributes and the text info.
+    """NIS's own record of the run, as the JSON the file's metadata takes:
+    nd2's typed metadata, the experiment's loops, the attributes and the text info.
     ``notes``: what the converter read besides, or had to assume."""
     record = {
         "source_file": file_name,

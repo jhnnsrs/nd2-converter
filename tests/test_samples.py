@@ -67,12 +67,16 @@ class Dataset:
 class Recorder:
     def __init__(self):
         self.calls = []
+        self.said = set()
 
-    def create_array_dataset(self, data, name, anchors, **_):
+    def set_file_metadata(self, *, file, series_identifier, format, metadata_string):
+        assert json.loads(metadata_string)
+        self.said.add((file, series_identifier))
+
+    def create_array_dataset(self, data, name, source_files, **_):
         np.asarray(data)  # the read the upload makes
-        for anchor in anchors:
-            if anchor.acquisition_metadata is not None:
-                json.loads(anchor.acquisition_metadata.metadata_string)
+        # What the file says of an image is on the file, under the name the dataset links to.
+        assert {(str(one.file), one.series_identifier) for one in source_files} <= self.said
         self.calls.append(("create_array_dataset", name))
         return Dataset(name, data)
 

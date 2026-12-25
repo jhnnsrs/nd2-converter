@@ -15,8 +15,8 @@ and reads the file with [nd2](https://pypi.org/project/nd2/):
   scratch Zarr. Only pyramid level 1 (¼ of the base, ⅛ for a z-stack) is persisted,
   next to the download, so that the coarser levels do not each re-read the base.
 - **NIS-Elements' own metadata.** nd2's typed record of the run (attributes, text info,
-  the experiment's loops, per-channel metadata) goes on the image anchor verbatim, as its
-  acquisition metadata (`format: "nikon-nd2"`).
+  the experiment's loops, per-channel metadata) is kept verbatim with the file, under
+  the point's identifier (`setFileMetadata`, `format: "nikon-nd2"`).
   - What the microscope was and did is the dataset's [recording](#recordings).
   - `nd2_metadata.py` documents where each of these lives. The camera, filter and
     detector details come from nd2's *unstructured* metadata, which nd2 calls
@@ -95,7 +95,7 @@ NIS keeps part of this in prose alone, which `nd2_text.py` reads:
   behind the polarizer and the condenser, where the file has them.
 - **Filter turrets and wheels** are changers: the slot each stood at, and the filter in it
   where the user named it, with its band where it is named after that ("680/42"). A changer whose name does not say where in the light it stands
-  ("Filter2") is left to the acquisition metadata, which keeps the text verbatim.
+  ("Filter2") is left to the file's metadata, which keeps the text verbatim.
 
 The channels' modality flags decide how the path is read (`nd2_instruments.py`). There is no
 system name to match, as there is in a LIF.
@@ -109,7 +109,7 @@ system name to match, as there is in a LIF.
 | `nikon.generic` | none | what the file names |
 
 The first matching row wins. The path's identifier is the stand, by its product name. The
-model, the zoom and the relay magnification of a camera system are in the acquisition metadata:
+model, the zoom and the relay magnification of a camera system are in the file's metadata:
 the zoom does not always agree with the pixel size NIS calibrated.
 
 Only the files of the nd2 project's test set have been checked: Ti, Ti2, A1, spinning
@@ -129,7 +129,7 @@ in its own pixel grid.
   records. That is the pixel → stage matrix where NIS calibrated one, else the camera
   matrix, which on most Nikon cameras is a 180° turn. Without this, a grid of fields
   would be mirrored. The degree or two of rotation left over cannot be expressed by a
-  scale-and-offset placement, so it is recorded in the acquisition metadata and not applied.
+  scale-and-offset placement, so it is recorded in the file's metadata and not applied.
 - **z**: a stack is placed at its lowest plane, from the per-plane `Z Coord [µm]` NIS
   recorded. The frame metadata's stage z is not used: it is constant over a stack, and
   is the bottom plane in some files and the home plane in others. A stack NIS acquired

@@ -8,10 +8,9 @@ drops: each channel's modality, its laser lines and detection band, a point scan
 PMT voltages, the camera, its exposure and binning, where the stage put every point of a
 multipoint run, and when every frame was taken. See `nd2_metadata`.
 
-Everything the file says about an image is pinned to a *coordinate*: facts true of the
-whole image (NIS's record, the stand, the objective, the camera, the stage, when it was
-acquired) hang off the anchor that pins no axis; facts true of one channel (its
-histogram, modality, filter, detector, instrument) hang off that channel's anchor.
+What the file says of an image (NIS's record) is kept with the file, under the image's own
+identifier (`keep_record`). What it was recorded with and how is said once, of the dataset.
+Facts true of one channel (its histogram, its name) hang off that channel's anchor.
 Physical scale is an edge, not a property. An image shares the file's micrometer world
 only where the file says where it sits along EVERY spatial axis it has: x and y from the
 stage, and z for a stack from the per-plane focus NIS recorded (`world_offsets`).
@@ -49,7 +48,6 @@ import xarray as xr
 from arkitekt import App, DescriptorOperator, Requires, Task, run
 from mikro import Mikro, build_pyramid, canonical, scales_from, space_3d
 from mikro.api.schema import (
-    AcquisitionMetadataInput,
     ArrayDataset,
     AxisAnchorInput,
     AxisType,
@@ -390,7 +388,7 @@ class Orientation:
     mirror any grid of them. The world here is laid out the way the pixels are — x along
     columns, y along rows — and each stage centre is carried into it by the nearest
     axis-aligned orientation. What is left over (a degree or two of rotation) cannot be
-    expressed by a scale-and-offset placement, and is recorded on the image anchor.
+    expressed by a scale-and-offset placement, and is recorded in the file's metadata.
     """
 
     #: Stage axis (0 = x, 1 = y) and sign that a column step follows.
@@ -1181,35 +1179,37 @@ class FileContext:
         return self.stack is not None and not self.stack.bottom_to_top
 
 
-def image_anchor(
+def keep_record(
+    mikro: Mikro,
     context: FileContext,
     position: Position,
     rgb_channel: int | None,
+    series_identifier: str,
     centre: StageCentre | None,
     scale_note: str | None,
-) -> CoordinateAnchorInput:
-    """The anchor of the whole image: NIS's own record of the run, and what had to be assumed
-    of it. No label: a label names a channel, and the image's name is the dataset's."""
+) -> None:
+    """Put what the file says of this image on the file: NIS's own record of the run, and what
+    had to be assumed of it. The dataset reaches it over its source file, under the same
+    ``series_identifier``, and carries no copy."""
     scope = context.acquisition.scope
-    return CoordinateAnchorInput(
-        axis_anchors=(),
-        acquisition_metadata=AcquisitionMetadataInput(
-            format="nikon-nd2",
-            metadata_string=image_record(
-                context.f,
-                context.file.name,
-                str(context.file.id),
-                position,
-                rgb_channel,
-                microscope=scope.microscope,
-                camera=scope.camera,
-                instrument_model=context.acquisition.instrument.key,
-                scale_note=scale_note,
-                z_order="reversed from top-down" if context.descending_z else None,
-                orientation_source=centre.orientation.source if centre else None,
-                # What a placement by stage centre leaves out: it has no rotation.
-                camera_rotation_deg=scope.camera_rotation_deg,
-            ),
+    mikro.set_file_metadata(
+        file=context.file.id,
+        series_identifier=series_identifier,
+        format="nikon-nd2",
+        metadata_string=image_record(
+            context.f,
+            context.file.name,
+            str(context.file.id),
+            position,
+            rgb_channel,
+            microscope=scope.microscope,
+            camera=scope.camera,
+            instrument_model=context.acquisition.instrument.key,
+            scale_note=scale_note,
+            z_order="reversed from top-down" if context.descending_z else None,
+            orientation_source=centre.orientation.source if centre else None,
+            # What a placement by stage centre leaves out: it has no rotation.
+            camera_rotation_deg=scope.camera_rotation_deg,
         ),
     )
 
@@ -1279,6 +1279,7 @@ def convert_point(
         series_identifier = f"P{position.index}"
     if rgb_channel is not None:
         series_identifier += f":C{rgb_channel}"
+    keep_record(mikro, context, position, rgb_channel, series_identifier, centre, scale_note)
 
     how = recorded(
         dims,
@@ -1304,10 +1305,7 @@ def convert_point(
         axes=axes_for(
             data, types=dict.fromkeys(extra_types, "INDEX"), long_names=AXIS_LONG_NAMES
         ),
-        anchors=[
-            image_anchor(context, position, rgb_channel, centre, scale_note),
-            *channel_anchors(specs),
-        ],
+        anchors=channel_anchors(specs),
         recorded_with=how.recorded_with,
         recording=how.recording,
         started_at=how.started_at,
