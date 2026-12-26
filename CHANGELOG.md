@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v1.1.0 (2026-12-26)
+
+### Build System
+
+- Needs the mikro client 17.2, which keeps a file's header with the file
+  ([`9949065`](https://github.com/jhnnsrs/nd2-converter/commit/99490654653385764d7165edc3c3c1f5db81a28c))
+
+### Features
+
+- What the file says of itself is kept with the file
+  ([`55a0247`](https://github.com/jhnnsrs/nd2-converter/commit/55a0247a04392fe01e536b947e0ec737efec08b8))
+
+### Refactoring
+
+- The builders of anchor states are gone, nothing used them
+  ([`106d527`](https://github.com/jhnnsrs/nd2-converter/commit/106d527dc960b0aa14b7f4ca483ddd749ec7aee4))
+
+
 ## v1.0.0 (2026-12-25)
 
 ### Build System
