@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.1.1 (2026-12-28)
+
+### Bug Fixes
+
+- A part without an identifier has an empty list of them
+  ([`ec7431e`](https://github.com/jhnnsrs/nd2-converter/commit/ec7431ef3263130f21899bd4601b630cd9eb9501))
+
+
 ## v1.1.0 (2026-12-26)
 
 ### Build System
