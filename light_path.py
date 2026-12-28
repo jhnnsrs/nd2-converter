@@ -106,7 +106,7 @@ def _objective(path: PathBuilder, scope: NikonScope) -> str | None:
             label=scope.objective_name,
             identifiers=tuple(identifier(PartScope.PRODUCT, code))
             if _OBJECTIVE_CODE.fullmatch(code)
-            else None,
+            else (),
             nominal=ObjectiveNominalInput(
                 **filled(
                     {
@@ -240,9 +240,7 @@ def _changer(path: PathBuilder, slot: FilterSlot) -> str:
             id=f"{name}-{slug(slot.slot)}",
             label=slot.label,
             behaviour="nikon/filter-block" if slot.place == "turret" else None,
-            identifiers=tuple(identifier(PartScope.PRODUCT, number[1]))
-            if number
-            else None,
+            identifiers=tuple(identifier(PartScope.PRODUCT, number[1])) if number else (),
             **_banded(slot),
         )
     return path.changer(
@@ -300,9 +298,9 @@ def _camera(
             id="camera",
             label=name,
             # Every maker counts for itself: the name goes with the number.
-            identifiers=tuple(identifier(PartScope.UNIT, name)) or None
+            identifiers=tuple(identifier(PartScope.UNIT, name))
             if name and _CAMERA_SERIAL.search(name)
-            else None,
+            else (),
             nominal=CameraNominalInput(**nominal) if nominal else None,
         ),
         gain=gain,
